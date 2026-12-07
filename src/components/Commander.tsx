@@ -31,7 +31,7 @@ type Etat =
   | { type: 'saisie' }
   | { type: 'envoi' }
   | { type: 'erreur'; message: string }
-  | { type: 'ok'; total: string; date: string; creneau: string; lignes: { nom: string; quantite: number }[] };
+  | { type: 'ok'; numero: number | null; total: string; date: string; creneau: string; lignes: { nom: string; quantite: number }[] };
 
 const ETAPES = ['Retrait', 'Vos plats', 'Coordonnées'];
 
@@ -146,10 +146,11 @@ export default function Commander({ produits, regles, mentionPaiement, adresse }
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(commande),
       });
-      const data = (await res.json().catch(() => ({}))) as { erreur?: string; totalAffiche?: string; paiement?: string | null; lienArrhes?: string | null };
+      const data = (await res.json().catch(() => ({}))) as { erreur?: string; totalAffiche?: string; numero?: number | null; paiement?: string | null; lienArrhes?: string | null };
       if (!res.ok) throw new Error(data.erreur ?? 'La commande n’a pas pu être envoyée.');
       setEtat({
         type: 'ok',
+        numero: data.numero ?? null,
         total: data.totalAffiche ?? total,
         date,
         creneau,
@@ -166,6 +167,11 @@ export default function Commander({ produits, regles, mentionPaiement, adresse }
       <div className="cc-merci cadre" ref={zoneMerci} tabIndex={-1}>
         <div className="cadre-interieur">
           <h2>Merci, c’est noté !</h2>
+          {etat.numero && (
+            <p>
+              <strong>Commande n° {etat.numero}</strong>
+            </p>
+          )}
           <p>
             À retirer le <strong>{formaterDate(etat.date)}</strong>, créneau <strong>{etat.creneau}</strong>
             <br />

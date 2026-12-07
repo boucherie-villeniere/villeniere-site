@@ -35,7 +35,7 @@ type Etat =
   | { type: 'saisie' }
   | { type: 'envoi' }
   | { type: 'erreur'; message: string }
-  | { type: 'ok'; total: string; date: string; creneau: string; lignes: LigneResumee[]; pesee: boolean; lienArrhes: string | null };
+  | { type: 'ok'; numero: number | null; total: string; date: string; creneau: string; lignes: LigneResumee[]; pesee: boolean; lienArrhes: string | null };
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const prixDeBase = (slug: string) => slug.split('|')[0];
@@ -275,10 +275,11 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
     setEtat({ type: 'envoi' });
     try {
       const res = await fetch('/api/commande', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(commande) });
-      const data = (await res.json().catch(() => ({}))) as { erreur?: string; totalAffiche?: string; paiement?: string | null; lienArrhes?: string | null };
+      const data = (await res.json().catch(() => ({}))) as { erreur?: string; totalAffiche?: string; numero?: number | null; paiement?: string | null; lienArrhes?: string | null };
       if (!res.ok) throw new Error(data.erreur ?? 'La commande n’a pas pu être envoyée.');
       setEtat({
         type: 'ok',
+        numero: data.numero ?? null,
         total: data.totalAffiche ?? total,
         date,
         creneau,
@@ -443,6 +444,11 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
             <div className="cdc-merci">
               <p className="surtitre">{nom}</p>
               <h2 ref={titreMerci} tabIndex={-1}>{arrhes ? 'Commande enregistrée' : 'Merci, c’est noté !'}</h2>
+              {etat.numero && (
+                <p>
+                  <strong>Commande n° {etat.numero}</strong>
+                </p>
+              )}
               <p>
                 À retirer le <strong>{formaterDate(etat.date)}</strong>, créneau <strong>{etat.creneau}</strong>
                 <br />

@@ -5,7 +5,7 @@ import { ecrireBoutique, envoyerRecapitulatif } from '../../lib/courriers';
 import { getClickCollect, getProduitsVente, getReglages, getTempsForts, pagesVisibles } from '../../lib/data';
 import { platsDeLaCommande, reglesEvenement } from '../../lib/evenement';
 import { formaterDate, formaterPrix, libelleTotal, maintenantParis, validerCommande, versCommandables, type Commande } from '../../lib/commande';
-import { bouton, encadreRetrait, echapper, gabarit, tableauLignes } from '../../lib/emails';
+import { blocCommentaire, bouton, encadreRetrait, echapper, gabarit, tableauLignes } from '../../lib/emails';
 import { ouvrirPaiement } from '../../lib/paiements';
 import { commandeParId, enregistrerCommande, type CommandeEnregistree } from '../../lib/stockage';
 
@@ -107,13 +107,13 @@ export const POST: APIRoute = async ({ request }) => {
     titre: evenement ? `Nouvelle commande ${evenement.nom}` : 'Nouvelle commande',
     apercu: `${c.nom} — ${quand} — ${libelleTotal(lignes)}`,
     contenu: `
-      ${encadreRetrait(quand, r)}
+      ${encadreRetrait(quand, r, enregistree?.numero)}
       <p style="margin:0 0 4px"><strong style="color:#15181B">${echapper(c.nom)}</strong></p>
       <p style="margin:0 0 20px"><a href="tel:${echapper(c.telephone.replace(/\s/g, ''))}" style="color:#15181B">${echapper(c.telephone)}</a>${
         c.email ? `<br><a href="mailto:${echapper(c.email)}" style="color:#15181B">${echapper(c.email)}</a>` : ''
       }</p>
       ${tableauLignes(lignes, total, auPoids ? '* au poids : montant estimé, ajusté à la pesée' : '')}
-      ${c.remarque ? `<p style="margin:0 0 24px;padding:12px 16px;background:#faf7f1;border-left:3px solid #c2a063"><strong>Commentaire du client :</strong><br>${echapper(c.remarque).replace(/\n/g, '<br>')}</p>` : ''}
+      ${blocCommentaire('Commentaire du client', c.remarque)}
       ${lignes.some((l) => l.aLaPesee) ? `<p style="margin:0 0 24px;padding:12px 16px;background:#f3dcd8;color:#15181B"><strong>Produits au poids : client à appeler avant de couper</strong>${arrhes ? ', une fois les arrhes reçues' : ''}.</p>` : ''}
       ${arrhes ? `<p style="margin:0 0 24px"><strong style="color:#15181B">En attente des arrhes${montant ? ` (${formaterPrix(montant)})` : ''}.</strong> ${c.paiement === 'en-ligne' ? 'Le client a choisi de payer en ligne : vous serez prévenus dès réception.' : 'Le client a choisi de régler en boutique.'} La commande reste grisée dans le planning en attendant.</p>` : ''}
       ${urgent ? '<p style="margin:0 0 24px;padding:12px 16px;background:#f3dcd8;color:#15181B"><strong>Retrait très proche : aucune relance n’a le temps de partir. Appelez le client si les arrhes n’arrivent pas.</strong></p>' : ''}
@@ -141,5 +141,5 @@ export const POST: APIRoute = async ({ request }) => {
 
   // Pas de données personnelles dans les journaux.
   console.info(`[commande] ${quand} — ${lignes.map((l) => `${l.quantite}× ${l.nom}`).join(', ')} — ${libelleTotal(lignes)}`);
-  return reponse(200, { ok: true, total, totalAffiche: libelleTotal(lignes), paiement, lienArrhes: payable ? `/paiement/${enregistree.id}` : null });
+  return reponse(200, { ok: true, total, totalAffiche: libelleTotal(lignes), numero: enregistree.numero, paiement, lienArrhes: payable ? `/paiement/${enregistree.id}` : null });
 };

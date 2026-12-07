@@ -6,7 +6,7 @@ import { env } from 'cloudflare:workers';
 import { attendArrhes, limiteArrhesDe, montantArrhes, peutPayerEnLigne } from './arrhes';
 import { formaterDate, formaterPrix } from './commande';
 import { getClickCollect, getReglages, getTextesEmails } from './data';
-import { bouton, echapper, encadreRetrait, envoyerEmail, gabarit, paragraphesHtml, tableauLignes } from './emails';
+import { blocCommentaire, bouton, echapper, encadreRetrait, envoyerEmail, gabarit, paragraphesHtml, tableauLignes } from './emails';
 import { aAppeler, libererEnvoi, noterEmail, reserverEnvoi, type CommandeEnregistree } from './stockage';
 import { remplir, type TexteEmail, type Valeurs } from './textes-emails';
 
@@ -52,7 +52,7 @@ function valeurs(c: CommandeEnregistree): Valeurs {
   };
 }
 
-/** Objet et mise en page communs : salutation, texte, `milieu`, retrait, plats, `apres`, message de fin. */
+/** Objet et mise en page communs : salutation, texte, `milieu`, retrait, plats, commentaire, `apres`, message de fin. */
 function composer(c: CommandeEnregistree, origine: string, e: TexteEmail, { milieu = '', apres = '', pesee = false } = {}) {
   const r = getReglages();
   const v = valeurs(c);
@@ -70,8 +70,9 @@ function composer(c: CommandeEnregistree, origine: string, e: TexteEmail, { mili
         ${paragraphesHtml(remplir(commun.bonjour, v))}
         ${paragraphesHtml(remplir(e.texte, v))}
         ${milieu}
-        ${encadreRetrait(`${formaterDate(c.date)}, ${c.creneau}`, r)}
+        ${encadreRetrait(`${formaterDate(c.date)}, ${c.creneau}`, r, c.numero)}
         ${tableauLignes(c.lignes, c.total, note)}
+        ${blocCommentaire('Votre commentaire', c.remarque)}
         ${apres}
         ${paragraphesHtml(remplir(e.fin, v))}`,
     }),

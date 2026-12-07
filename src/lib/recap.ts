@@ -95,7 +95,7 @@ export function recapDuJour({
           (c) => `
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px">
           <tr><td style="padding:4px 0;font:bold 15px/1.4 Arial,sans-serif;color:#15181B">${echapper(c.nom)}
-            <span style="font-weight:normal;color:#4E4B48"> · <a href="tel:${echapper(c.telephone.replace(/\s/g, ''))}" style="color:#4E4B48">${echapper(c.telephone)}</a></span></td>
+            <span style="font-weight:normal;color:#4E4B48">${c.numero ? ` · n°&nbsp;${c.numero}` : ''} · <a href="tel:${echapper(c.telephone.replace(/\s/g, ''))}" style="color:#4E4B48">${echapper(c.telephone)}</a></span></td>
             <td style="padding:4px 0;font:15px/1.4 Arial,sans-serif;color:#15181B;text-align:right;white-space:nowrap">${echapper(libelleTotal(c.lignes))}</td></tr>
           <tr><td colspan="2" style="padding:0;font:14px/1.5 Arial,sans-serif;color:#4E4B48">${c.lignes.map((l) => `${l.quantite} × ${echapper(l.nom)}`).join('<br>')}
             ${c.quantitesConfirmees ? `<br><strong style="color:#15181B">Convenu au téléphone : ${echapper(c.quantitesConfirmees)}</strong>` : ''}

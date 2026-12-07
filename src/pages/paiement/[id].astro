@@ -90,6 +90,7 @@ const titre = !c ? 'Commande introuvable' : c.statut === 'annulee' ? 'Commande a
             )}
             {c.email && indesirables && <p><strong>{indesirables}</strong></p>}
             <div class="pa-recap">
+              {c.numero && <p><strong>Commande n°&nbsp;{c.numero}</strong></p>}
               <p>
                 Retrait le <strong>{formaterDate(c.date)}</strong>, {c.creneau}
                 <br />

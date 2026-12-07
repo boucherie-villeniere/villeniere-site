@@ -14,6 +14,8 @@ export const STATUTS: Record<Statut, string> = {
 
 export interface CommandeEnregistree {
   id: string;
+  /** Numéro court donné au client et à la boutique (1001, 1002…). */
+  numero: number | null;
   creeLe: string;
   date: string;
   creneau: string;
@@ -53,6 +55,7 @@ export interface CommandeEnregistree {
 
 interface Ligne {
   id: string;
+  numero: number | null;
   cree_le: string;
   date: string;
   creneau: string;
@@ -98,6 +101,7 @@ const COLONNES: Record<string, string> = {
   email_statut: 'TEXT',
   paiement_alerte: 'TEXT',
   quantites_confirmees: 'TEXT',
+  numero: 'INTEGER',
 };
 
 async function ajouterColonnes(db: D1Database) {
@@ -106,7 +110,10 @@ async function ajouterColonnes(db: D1Database) {
   for (const [nom, type] of Object.entries(COLONNES)) {
     if (presentes.has(nom)) continue;
     try {
-      await db.prepare(`ALTER TABLE commandes ADD COLUMN ${nom} ${type}`).run();
+      const ajout = db.prepare(`ALTER TABLE commandes ADD COLUMN ${nom} ${type}`);
+      // Les commandes déjà reçues sont numérotées dans le même temps, par ordre d'arrivée.
+      if (nom === 'numero') await db.batch([ajout, db.prepare('UPDATE commandes SET numero = 1000 + (SELECT COUNT(*) FROM commandes AS a WHERE (a.cree_le, a.id) <= (commandes.cree_le, commandes.id))')]);
+      else await ajout.run();
     } catch (e) {
       // Deux visites simultanées juste après une mise en ligne : l'autre vient peut-être de l'ajouter.
       if (!(await lire()).has(nom)) throw e;
@@ -144,6 +151,7 @@ function preparer(db: D1Database) {
 
 const versObjet = (l: Ligne): CommandeEnregistree => ({
   id: l.id,
+  numero: l.numero ?? null,
   creeLe: l.cree_le,
   date: l.date,
   creneau: l.creneau,
@@ -178,7 +186,7 @@ export async function enregistrerCommande(db: D1Database, c: NouvelleCommande, i
   await preparer(db);
   const { meta } = await db
     .prepare(
-      'INSERT OR IGNORE INTO commandes (id, cree_le, date, creneau, nom, telephone, email, remarque, lignes, total, evenement, sms, arrhes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT OR IGNORE INTO commandes (id, cree_le, date, creneau, nom, telephone, email, remarque, lignes, total, evenement, sms, arrhes, numero) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(numero), 1000) + 1 FROM commandes))',
     )
     .bind(id, new Date().toISOString(), c.date, c.creneau, c.nom, c.telephone, c.email ?? null, c.remarque ?? null, JSON.stringify(c.lignes), c.total, c.evenement ?? null, c.sms ? 1 : 0, c.arrhes ?? null)
     .run();

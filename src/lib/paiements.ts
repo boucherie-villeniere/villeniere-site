@@ -23,7 +23,7 @@ export async function ouvrirPaiement(c: CommandeEnregistree, origine: string): P
   const session = await creerSession({
     commande: c.id,
     montant: montantArrhes(c)!,
-    libelle: `Arrhes — commande ${c.evenement ?? ''}`.trim(),
+    libelle: ['Arrhes — commande', c.evenement, c.numero && `n° ${c.numero}`].filter(Boolean).join(' '),
     description: `Boucherie Villenière, retrait le ${formaterDate(c.date)}, ${c.creneau}`,
     email: c.email,
     retour: lienPaiement(origine, c.id),
@@ -83,7 +83,7 @@ export async function confirmerPaiement(s: SessionStripe, origine: string) {
       titre: probleme ? 'Paiement à vérifier' : 'Arrhes reçues',
       apercu: `${c.nom} : ${formaterPrix(montant)} payés en ligne.`,
       contenu: `
-        <p style="margin:0 0 14px"><strong style="color:#15181B">${echapper(c.nom)}</strong> a payé ${formaterPrix(montant)} en ligne pour sa commande du ${echapper(formaterDate(c.date))}, ${echapper(c.creneau)}.</p>
+        <p style="margin:0 0 14px"><strong style="color:#15181B">${echapper(c.nom)}</strong> a payé ${formaterPrix(montant)} en ligne pour sa commande${c.numero ? ` n°&nbsp;${c.numero}` : ''} du ${echapper(formaterDate(c.date))}, ${echapper(c.creneau)}.</p>
         ${probleme ? `<p style="margin:0 0 14px;padding:12px 16px;background:#f3dcd8;color:#15181B"><strong>${probleme}</strong> Le remboursement se fait dans Stripe (référence ${echapper(ref)}).</p>` : ''}
         ${bouton(`${origine}/commandes?jour=${c.date}#${c.id}`, 'Voir la commande')}`,
     }),

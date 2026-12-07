@@ -109,11 +109,18 @@ export function tableauLignes(lignes: LigneValidee[], total?: number, noteTotal 
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:8px 0 24px">${rangees}${ligneTotal}</table>`;
 }
 
-/** Encadré « retrait » : date, créneau, adresse. */
-export function encadreRetrait(quand: string, r: Reglages) {
+/** Commentaire laissé par le client à la commande. */
+export const blocCommentaire = (titre: string, texte?: string | null) =>
+  texte?.trim()
+    ? `<p style="margin:0 0 24px;padding:12px 16px;background:${C.papier};border-left:3px solid ${C.or}"><strong>${titre} :</strong><br>${echapper(texte.trim()).replace(/\n/g, '<br>')}</p>`
+    : '';
+
+/** Encadré « retrait » : numéro de commande, date, créneau, adresse. */
+export function encadreRetrait(quand: string, r: Reglages, numero?: number | null) {
   return `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:4px 0 24px;background:${C.papier};border-left:3px solid ${C.or}">
       <tr><td style="padding:16px 20px">
+        ${numero ? `<p style="margin:0 0 12px;font:bold 16px/1.4 Arial,sans-serif;color:${C.encre}">Commande n°&nbsp;${numero}</p>` : ''}
         <p style="margin:0 0 4px;font:bold 11px/1.4 Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:${C.orFonce}">Retrait en boutique</p>
         <p style="margin:0 0 6px;font:22px/1.3 Georgia,serif;color:${C.encre}">${echapper(quand)}</p>
         <p style="margin:0;font:14px/1.5 Arial,sans-serif;color:${C.gris}">${echapper(`${r.adresse}, ${r.codePostal} ${r.ville}`)}</p>
