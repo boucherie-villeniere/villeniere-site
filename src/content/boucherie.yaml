@@ -2,7 +2,7 @@ titre: La Villenière
 chapo: >-
   Boucherie de quartier ouverte en 2020 à Romainville, par Christelle. Comme un
   air de campagne à la ville.
-image: /images/boucherie/image.jpg
+image: /images/boucherie/image.webp
 chapitres:
   - titre: Notre histoire
     texte: >
@@ -19,7 +19,7 @@ chapitres:
       Un jour, elle a dit à sa grand-mère : "plus tard, je serai bouchère".
       C'est chose faite! Son souhait aujourd'hui est de partager ce goût des
       choses simples mais bonnes. 
-    image: /images/boucherie/chapitres/0/image.jpg
+    image: /images/boucherie/chapitres/0/image.webp
   - titre: Le fait maison
     texte: >-
       Pâtés, saucisses, boudin noir, boudin blanc,... De nombreuses préparations
@@ -34,5 +34,5 @@ chapitres:
 
       Dans toutes nos préparations maison, nous n'utilisons que le sel de
       Guérande comme conservateur, ce qui leur donne leur goût authentique. 
-    image: /images/boucherie/chapitres/1/image.jpeg
+    image: /images/boucherie/chapitres/1/image.webp
 galerie: []

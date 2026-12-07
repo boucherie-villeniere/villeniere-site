@@ -4,7 +4,7 @@ sousTitre: >-
   rôtis… et des conseils sur mesure. 
 
   La Boucherie Villenière est au service des gourmands de Romainville.
-image: /images/accueil/image.jpg
+image: /images/accueil/image.webp
 engagements:
   - titre: Des élevages choisis
     texte: >-
@@ -38,5 +38,5 @@ sections:
       couscous,...  Nos plats du jour sont à réserver en ligne ou par téléphone
       et à retirer en boutique. 
 
-    image: /images/accueil/sections/0/image.png
-imageVisite: /images/accueil/imageVisite.jpeg
+    image: /images/accueil/sections/0/image.webp
+imageVisite: /images/accueil/imageVisite.webp
