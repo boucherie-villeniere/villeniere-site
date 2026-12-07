@@ -222,7 +222,7 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
           </header>
           <button type="button" id="alerte" class="alerte" hidden></button>
           <form method="get" action="/commandes" class="recherche" role="search">
-            <input type="search" name="q" value={recherche} maxlength="80" required autocomplete="off" aria-label="Chercher une commande" placeholder="Nom, téléphone ou n° de commande" />
+            <input type="search" name="q" value={recherche} maxlength="80" required autocomplete="off" aria-label="Chercher une commande" placeholder="Nom, téléphone ou n°" />
             <button type="submit">Chercher</button>
           </form>
 
@@ -1244,6 +1244,16 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
     color: #8c8781;
   }
 
+  @media (max-width: 700px) {
+    .barre {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .barre-droite {
+      justify-content: flex-start;
+    }
+  }
   @media (max-width: 560px) {
     .jours {
       gap: 4px;

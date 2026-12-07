@@ -113,7 +113,7 @@ export function farcesAvecPrix(carte?: Carte): FarceCarte[] {
 }
 
 export const libelleFarce = (f: FarceCarte) =>
-  f.supplement && f.prixKg ? `${f.nom} · ${prixCarte(f.prixKg)} €/kg, soit ≈ ${formaterPrix(f.supplement)}` : f.nom;
+  f.supplement && f.prixKg ? `${f.nom} · ${prixCarte(f.prixKg)}\u00a0€/kg, soit\u00a0≈\u00a0${formaterPrix(f.supplement)}` : f.nom;
 
 /** Reconstruit une ligne (nom, prix) depuis son identifiant ; null si les choix ne sont pas valables. */
 export function ligneDepuisSlug(produits: ProduitCommandable[], farces: FarceCarte[], slug: string): ProduitCommandable | null {

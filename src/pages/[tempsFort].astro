@@ -82,13 +82,13 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
           )}
           {r.telephone && (
             <a class:list={['bouton', { 'bouton--contour': !versPage }]} href={`tel:${r.telephone.replace(/\s/g, '')}`}>
-              <span>Appeler la boutique · <span class="tf-tel">{r.telephone}</span></span>
+              <span>Appeler la boutique<span class="tf-point"> · </span><span class="tf-tel">{r.telephone}</span></span>
             </a>
           )}
         </div>
         {r.adresse && (
           <p class="tf-contacts" data-reveal>
-            En boutique : {r.adresse}, {r.codePostal} {r.ville}
+            En boutique : {r.adresse}, {r.codePostal}&nbsp;{r.ville}
           </p>
         )}
       </div>
@@ -132,6 +132,7 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
     margin: 0 auto;
     color: var(--gris);
     max-width: 52ch;
+    text-wrap: balance;
   }
   .tf-grille {
     max-width: 760px;
@@ -156,6 +157,27 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
   }
   .tf-tel {
     white-space: nowrap;
+  }
+  @media (max-width: 480px) {
+    .tf-point {
+      display: none;
+    }
+    .tf-tel {
+      display: block;
+    }
+  }
+  /* Celui du milieu touche le surtitre. */
+  .tf-entete :global(.tf-motif:nth-of-type(7)) {
+    display: none;
+  }
+  /* Téléphone : deux flocons de part et d'autre du surtitre, jamais sur le titre. */
+  @media (max-width: 640px) {
+    .tf-entete :global(.tf-motif) {
+      top: 2% !important;
+    }
+    .tf-entete :global(.tf-motif:nth-of-type(2n)) {
+      display: none;
+    }
   }
   .tf-limite {
     display: block;
@@ -190,10 +212,15 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
       margin: -8px;
     }
   }
-  /* Téléphone : le double filet reste entier, sans toucher les bords de l'écran. */
-  @media (max-width: 600px) {
+  /* Tablette et téléphone : le double filet reste entier, sans toucher les bords de l'écran. */
+  @media (max-width: 912px) {
     .tf-carte-cadre {
       width: auto;
+      margin-inline: 16px;
+    }
+  }
+  @media (max-width: 600px) {
+    .tf-carte-cadre {
       margin-inline: 10px;
       padding-inline: 14px;
       outline-offset: 4px;
@@ -211,12 +238,12 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
     font-size: 0.95rem;
     line-height: 1.5;
     text-align: center;
+    text-wrap: balance;
   }
   @media (max-width: 600px) {
     .tf-commande-aide {
       padding: 12px;
       font-size: 15px;
-      text-wrap: balance;
     }
   }
   .tf-plus {
@@ -419,6 +446,9 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
     font-size: 0.85rem;
     color: var(--gris);
   }
+  :global(h2 + .cdc-info) {
+    margin-bottom: 14px;
+  }
   :global(.cdc-prix) {
     margin: 0;
     text-align: right;
@@ -478,9 +508,19 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
       justify-content: center;
       padding-inline: 18px;
     }
+    /* Le total sur sa propre ligne, au-dessus des boutons. */
+    :global(.cdc-somme) {
+      flex: 1 0 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0 12px;
+      white-space: nowrap;
+    }
     :global(.cdc-somme strong) {
-      font-size: 0.98rem;
-      line-height: 1.25;
+      font-size: 1rem;
+      text-align: right;
     }
     :global(.cdc-barre) {
       gap: 10px;

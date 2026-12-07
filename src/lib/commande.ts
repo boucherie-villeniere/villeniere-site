@@ -173,8 +173,8 @@ export function libelleTotal(lignes: { aLaPesee?: boolean; sansEstimation?: bool
   const total = lignes.reduce((s, l) => s + l.total, 0);
   const n = lignes.filter(sansEstimation).reduce((s, l) => s + l.quantite, 0);
   if (n === 0) return formaterPrix(total);
-  const pesee = `${n} produit${n > 1 ? 's' : ''} à la pesée`;
-  return total > 0 ? `${formaterPrix(total)} + ${pesee}` : pesee;
+  const pesee = `${n}\u00a0produit${n > 1 ? 's' : ''} à la pesée`;
+  return total > 0 ? `${formaterPrix(total)} +\u00a0${pesee}` : pesee;
 }
 
 /** Montant d'une ligne : une farce chiffrée reste annoncée si la volaille est à la pesée. */

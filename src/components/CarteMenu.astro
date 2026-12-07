@@ -149,14 +149,14 @@ const ILLUSTRATIONS: Record<string, string> = {
               prix par pièce
             </p>
           )}
-          {r.note && <p class="cm-bloc cm-note">{r.note}</p>}
+          {r.note && <p class="cm-bloc cm-note">{r.note.split('\n').map((l) => <span class="cm-note-ligne">{l}</span>)}</p>}
           {farcesChiffrees.length > 0 && (r.produits ?? []).some((p) => p.farce) && (
             <div class="cm-bloc cm-note cm-farces">
               <p>Nos farces (environ {grammesFarce} g par volaille) :</p>
               <ul>
                 {farcesChiffrees.map((f) => (
                   <li>
-                    {f.nom} : <span class="cm-farce-prix">{prixCarte(f.kg!)} €/kg</span>
+                    {f.nom}&nbsp;: <span class="cm-farce-prix">{prixCarte(f.kg!)} €/kg</span>
                   </li>
                 ))}
               </ul>
@@ -307,6 +307,11 @@ const ILLUSTRATIONS: Record<string, string> = {
     height: 1px;
     transform: translateX(-50%);
     background: linear-gradient(90deg, transparent, var(--or) 18%, var(--or) 82%, transparent);
+  }
+  /* Une ligne saisie = un bloc : chacune est équilibrée sur téléphone. */
+  .cm-note-ligne {
+    display: block;
+    min-height: 1lh;
   }
   .cm-intro,
   .cm-note,

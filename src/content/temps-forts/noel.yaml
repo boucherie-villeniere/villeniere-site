@@ -442,7 +442,7 @@ carte:
           avecSauce: false
           allergenes: []
         - nom: Sauce morille maison
-          detail: (sachet de 500g)
+          detail: (sachet de 500 g)
           prix: 12.5
           unite: la-piece
           prixVariantes: []

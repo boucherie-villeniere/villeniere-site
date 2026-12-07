@@ -92,6 +92,13 @@ h3 {
 p {
   margin: 0 0 1em;
 }
+/* Pas de mot seul sur la dernière ligne. */
+p,
+li,
+dd,
+label {
+  text-wrap: pretty;
+}
 
 :focus-visible {
   outline: 2px solid var(--or-fonce);

@@ -4,7 +4,7 @@ import Photo from '../components/Photo.astro';
 import BlocTextePhoto from '../components/BlocTextePhoto.astro';
 import StatutJour from '../components/StatutJour.astro';
 import TempsFortsAccueil from '../components/TempsFortsAccueil.astro';
-import { getAccueil, getPlats, getReglages, getClickCollect, getTempsFortsCommandables, pagesVisibles } from '../lib/data';
+import { getAccueil, getPlats, getReglages, getClickCollect, getTempsFortsCommandables, pagesVisibles, paragraphes } from '../lib/data';
 import { formaterPrix, UNITES } from '../lib/commande';
 
 const a = getAccueil();
@@ -69,7 +69,7 @@ const itineraire = `https://www.google.com/maps/dir/?api=1&destination=${encodeU
               <li data-reveal style={`--i:${i}`}>
                 <span class="filet" />
                 <h2>{e.titre}</h2>
-                <p>{e.texte}</p>
+                {paragraphes(e.texte).map((p) => <p>{p}</p>)}
               </li>
             ))}
           </ol>
@@ -146,7 +146,7 @@ const itineraire = `https://www.google.com/maps/dir/?api=1&destination=${encodeU
           {r.telephone && <a class="lien visite-tel" href={`tel:${tel}`}>{r.telephone}</a>}
         </p>
       </div>
-      <div class="cadre-decale">
+      <div class="visite-photo cadre-decale">
         <Photo src={a.imageVisite || '/brand/facade.webp'} alt={`Boucherie Villenière, ${r.adresse}`} ratio="3 / 2" />
       </div>
     </div>
@@ -168,6 +168,7 @@ const itineraire = `https://www.google.com/maps/dir/?api=1&destination=${encodeU
     margin-bottom: 0.4em;
   }
   .hero .chapo {
+    white-space: pre-line;
     max-width: 44ch;
     color: var(--gris);
   }
@@ -305,6 +306,10 @@ const itineraire = `https://www.google.com/maps/dir/?api=1&destination=${encodeU
     gap: clamp(24px, 5vw, 72px);
     align-items: center;
   }
+  /* Place du cadre doré, décalé vers la droite. */
+  .visite-photo {
+    margin-right: clamp(10px, 1.6vw, 20px);
+  }
   .visite h2 {
     font-size: clamp(2rem, 3.6vw, 3rem);
   }
@@ -326,16 +331,17 @@ const itineraire = `https://www.google.com/maps/dir/?api=1&destination=${encodeU
     }
   }
   @media (max-width: 860px) {
-    .hero-grille,
-    .visite-grille,
-    .entete-section {
+    .entete-section,
+    .engagements-liste {
       grid-template-columns: 1fr;
     }
-    .hero-visuel {
-      max-width: 520px;
-      margin-left: 28px;
+    .engagements p {
+      max-width: 62ch;
     }
-    .engagements-liste {
+  }
+  @media (max-width: 680px) {
+    .hero-grille,
+    .visite-grille {
       grid-template-columns: 1fr;
     }
   }

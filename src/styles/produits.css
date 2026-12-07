@@ -171,6 +171,7 @@
   font: italic 700 clamp(1.6rem, 2.8vw, 2.3rem) / 1 var(--titre);
 }
 .xp-viande-prov {
+  text-wrap: balance;
   font-size: 0.85rem;
   color: #d9d1c2;
 }

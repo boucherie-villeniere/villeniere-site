@@ -5,6 +5,7 @@ import { ajouterJours, arrhesPayablesEnLigne, creneauxDuJour, emailValide, plafo
 import { ligneDepuisSlug, produitsCommandables } from '../src/lib/evenement';
 import type { TempsFort } from '../src/lib/data';
 import { completerTextes, MOTS_VALIDES, remplir, TEXTES_DEFAUT } from '../src/lib/textes-emails';
+import { soignerTextes, typographier } from '../src/lib/typographie';
 import { chercher } from '../src/lib/recherche';
 import { limiteArrhes, rappelDu, relanceDue } from '../src/lib/echeances';
 
@@ -115,4 +116,12 @@ test('recherche : nom, téléphone ou numéro de commande', () => {
   assert.deepEqual(noms('1001'), ['Hélène', 'Nadia']);
   assert.deepEqual(noms('nguyen'), ['Nguyen']);
   for (const q of ['', '  ', 'n°', '12', '°', 'zzz', '%']) assert.deepEqual(noms(q), [], q);
+});
+
+test('typographie : espaces insécables dans les textes, jamais dans les noms ni les adresses web', () => {
+  const t = (s: string) => typographier(s).replaceAll('\u00a0', '~');
+  assert.equal(t("C'est fait! Une question ? Le 20 décembre : 30 € au 01 41 71 88 02"), 'C’est fait~! Une question~? Le 20~décembre~: 30~€ au 01~41~71~88~02');
+  assert.equal(t('pâtés, boudin,... « miam »'), 'pâtés, boudin… «~miam~»');
+  assert.equal(t('https://www.cm2c.net/a.php?b=1\n9h - 13h'), 'https://www.cm2c.net/a.php?b=1\n9h - 13h');
+  assert.deepEqual(soignerTextes({ nom: 'Ballotin de 150 g', creneaux: ['9h – 11h'], prix: 3, rien: null }), { nom: 'Ballotin de 150 g', creneaux: ['9h – 11h'], prix: 3, rien: null });
 });

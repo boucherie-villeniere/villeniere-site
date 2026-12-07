@@ -4,6 +4,7 @@
 import { completerTextes, type TextesEmails } from './textes-emails';
 import { parse } from 'yaml';
 import { slugifier } from './evenement';
+import { soignerTextes } from './typographie';
 import { enMinutes, type Jour, type MemeJour, type ProduitVente } from './commande';
 
 const fichiers = import.meta.glob('/src/content/**/*.yaml', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -11,7 +12,8 @@ const fichiers = import.meta.glob('/src/content/**/*.yaml', { query: '?raw', imp
 function lire<T>(chemin: string): T {
   const brut = fichiers[`/src/content/${chemin}.yaml`];
   if (brut === undefined) throw new Error(`Contenu introuvable : ${chemin}`);
-  return parse(brut) as T;
+  // Les e-mails ont leurs propres règles (mots entre crochets).
+  return (chemin === 'emails' ? parse(brut) : soignerTextes(parse(brut))) as T;
 }
 
 export type Image = string | null | '';
@@ -194,7 +196,7 @@ function collection<T extends { slug: string; nom: string; ordre: number }>(doss
   return Object.entries(fichiers)
     .filter(([chemin]) => chemin.startsWith(`/src/content/${dossier}/`))
     .map(([chemin, brut]) => {
-      const d = parse(brut) as Omit<T, 'slug'>;
+      const d = soignerTextes(parse(brut)) as Omit<T, 'slug'>;
       return { ...d, slug: chemin.slice(`/src/content/${dossier}/`.length, -'.yaml'.length), ordre: d.ordre ?? 10 } as T;
     })
     .sort((a, b) => a.ordre - b.ordre || a.nom.localeCompare(b.nom, 'fr'));
@@ -393,6 +395,6 @@ export function getProduitsVente(): ProduitVente[] {
   return [...plats, ...morceaux];
 }
 
-/** Découpe un texte multi-lignes en paragraphes. */
+/** Un paragraphe par retour à la ligne : l'admin enregistre ainsi la touche Entrée. */
 export const paragraphes = (texte?: string) =>
-  (texte ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  (texte ?? '').split(/\n+/).map((p) => p.trim()).filter(Boolean);

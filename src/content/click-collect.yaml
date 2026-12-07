@@ -2,7 +2,7 @@ joursSpeciaux:
   - date: 2026-12-24
     plages: 9h - 13h
     creneaux:
-      - 9h-11h
+      - 9h – 11h
       - 11h – 13h
   - date: 2026-12-31
     plages: 9h - 17h
@@ -31,7 +31,7 @@ joursRetrait:
   - sam
   - dim
 creneaux:
-  - 9h-11h
+  - 9h – 11h
   - 11h – 13h
   - 13h – 15h
   - 15h – 17h
@@ -43,7 +43,7 @@ creneauxParJour:
       - 12h – 13h
   - jour: jeu
     creneaux:
-      - 9h-11h
+      - 9h – 11h
       - 11h-13h30
       - 15h30-17h
       - 17h-19h30
