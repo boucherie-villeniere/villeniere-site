@@ -14,6 +14,8 @@ joursSpeciaux:
 fermetures:
   - 2026-12-25
   - 2027-01-01
+  - 2026-12-26
+  - 2026-12-27
 actif: true
 messageFerme: >-
   Les commandes en ligne sont momentanément suspendues. Appelez-nous, on
