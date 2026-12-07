@@ -39,7 +39,7 @@ creneaux:
 creneauxParJour:
   - jour: dim
     creneaux:
-      - 11h – 12h
+      - 10h30 – 12h
       - 12h – 13h
 heureLimite: 23
 joursAvance: 30
