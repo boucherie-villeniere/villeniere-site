@@ -54,14 +54,14 @@ if (Astro.request.method === 'POST') {
     const c = await commandeParId(env.DB, id);
     // Des arrhes payées en ligne ne se « dé-reçoivent » pas ici : le remboursement se fait dans Stripe.
     if (c && (champ === 'apitic' || (champ === 'arrhes' && !c.payeEnLigne))) {
-      if (champ === 'arrhes' && valeur === '1') await fermerPaiement(c, url.origin);
+      if (champ === 'arrhes' && valeur === '1') await fermerPaiement(c, env.SITE_URL);
       await changerSuivi(env.DB, id, champ, valeur === '1');
       // Le client reçoit « commande validée », une seule fois.
-      if (champ === 'arrhes' && valeur === '1' && c.statut !== 'annulee') await envoyerValidation({ ...c, arrhesRecues: true }, url.origin).catch((e) => console.error('[validation] échec', e));
+      if (champ === 'arrhes' && valeur === '1' && c.statut !== 'annulee') await envoyerValidation({ ...c, arrhesRecues: true }, env.SITE_URL).catch((e) => console.error('[validation] échec', e));
     }
     if (c && champ === 'appel') await confirmerQuantites(env.DB, id, valeur === '1' ? String(form.get('note') ?? '').trim().slice(0, 300) : null);
     if (c && champ === 'alerte') await classerAlerte(env.DB, id);
-    if (c && champ === 'relance' && attendArrhes(c) && (await envoyerRelance(c, url.origin))) await noterRelance(env.DB, id, aujourdhui);
+    if (c && champ === 'relance' && attendArrhes(c) && (await envoyerRelance(c, env.SITE_URL))) await noterRelance(env.DB, id, aujourdhui);
     // Retour uniquement vers cette page, jamais vers une adresse fournie de l'extérieur.
     const retour = String(form.get('retour') ?? '');
     return Astro.redirect(retour.startsWith('?') ? `/commandes${retour}` : '/commandes', 303);
@@ -70,7 +70,7 @@ if (Astro.request.method === 'POST') {
     const statut = String(form.get('statut')) as Statut;
     if (statut === 'annulee') {
       const c = await commandeParId(env.DB, id);
-      if (c) await fermerPaiement(c, url.origin);
+      if (c) await fermerPaiement(c, env.SITE_URL);
     }
     await changerStatut(env.DB, id, statut);
     // Commande prête : SMS automatique si le client l'a demandé (une seule fois).

@@ -15,7 +15,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (!(await signatureValide(corps, request.headers.get('stripe-signature'), secret))) return new Response('signature invalide', { status: 400 });
   const evenement = JSON.parse(corps) as { type: string; data: { object: SessionStripe } };
   try {
-    if (evenement.type === 'checkout.session.completed') await confirmerPaiement(evenement.data.object, new URL(request.url).origin);
+    if (evenement.type === 'checkout.session.completed') await confirmerPaiement(evenement.data.object, env.SITE_URL);
   } catch (e) {
     // Réponse en erreur : Stripe renverra la notification plus tard.
     console.error('[stripe] échec', e);

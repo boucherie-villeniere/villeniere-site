@@ -18,6 +18,9 @@ const HEURE_RELANCE = 10;
 /** Durée de conservation annoncée dans les mentions légales : trois mois après le retrait. */
 const JOURS_CONSERVATION = 90;
 
+/** L'admin Keystatic se connecte à GitHub depuis cette seule adresse. */
+const ADMIN = 'https://villeniere.christelle.workers.dev';
+
 /** Un échec sur une commande n'empêche pas de traiter les suivantes. */
 async function rappeler(env: Env, date: string, now: Date) {
   for (const c of await commandesEntre(env.DB, date, date)) {
@@ -40,7 +43,13 @@ async function relancer(env: Env, aujourdhui: string) {
 }
 
 export default {
-  fetch: handle,
+  fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (/(^|\.)boucherie-villeniere\.fr$/.test(url.hostname) && /^\/(api\/)?keystatic(\/|$)/.test(url.pathname)) {
+      return Response.redirect(ADMIN + url.pathname + url.search, 302);
+    }
+    return handle(request, env, ctx);
+  },
 
   async scheduled(controleur, env, ctx) {
     const now = new Date(controleur.scheduledTime);

@@ -33,7 +33,7 @@ if (c && session && session === c.sessionStripe && stripeActif() && !c.paiementR
     const s = await lireSession(session);
     ouverte = s.status !== 'complete';
     if (s.metadata?.commande === id) {
-      await confirmerPaiement(s, url.origin);
+      await confirmerPaiement(s, env.SITE_URL);
       c = await commandeParId(env.DB, id);
     }
   } catch (e) {

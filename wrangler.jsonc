@@ -5,6 +5,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "villeniere",
   "main": "./src/worker.ts",
+  // Adresse d'origine gardée : admin Keystatic (connexion GitHub) et notifications Stripe.
+  "workers_dev": true,
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
@@ -13,9 +15,8 @@
   },
   "vars": {
     "PUBLIC_KEYSTATIC_GITHUB_APP_SLUG": "boucherie-villeniere-keystatic",
-    // Adresse publique du site, pour les liens et le logo des e-mails envoyés
-    // hors visite (récapitulatif du matin). À changer au branchement du domaine.
-    "SITE_URL": "https://villeniere.christelle.workers.dev"
+    // Adresse publique du site, pour les liens et le logo des e-mails.
+    "SITE_URL": "https://www.boucherie-villeniere.fr"
   },
   // Commandes click & collect (créée automatiquement au premier déploiement).
   "d1_databases": [{ "binding": "DB", "database_name": "villeniere-commandes" }],

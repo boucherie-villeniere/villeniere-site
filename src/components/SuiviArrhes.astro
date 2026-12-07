@@ -1,6 +1,7 @@
 ---
 // Suivi d'une commande à arrhes dans le planning : arrhes reçues (en boutique ou
 // en ligne), relances, saisie dans la caisse (Apitic), SMS prêt à envoyer.
+import { env } from 'cloudflare:workers';
 import { limiteArrhesDe, montantArrhes, peutPayerEnLigne, tempsFortDe } from '../lib/arrhes';
 import { formaterDate, formaterPrix, maintenantParis } from '../lib/commande';
 import { lienPaiement } from '../lib/courriers';
@@ -16,7 +17,7 @@ const reglages = tempsFortDe(c)?.carte?.commande;
 const montant = montantArrhes(c);
 const limite = limiteArrhesDe(c);
 const enRetard = !c.arrhesRecues && maintenantParis().date > limite;
-const lien = peutPayerEnLigne(c) ? lienPaiement(new URL(Astro.request.url).origin, c.id) : '';
+const lien = peutPayerEnLigne(c) ? lienPaiement(env.SITE_URL, c.id) : '';
 const texteSms = [
   `Bonjour ${c.nom}, c’est la boucherie Villenière.`,
   `Pour valider votre commande ${c.evenement} (retrait le ${formaterDate(c.date)}, ${c.creneau}), merci de régler ${montant ? `${formaterPrix(montant)} d’arrhes` : 'les arrhes'}${enRetard ? '' : ` avant le ${formaterDate(limite)} au soir`}.`,

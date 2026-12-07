@@ -84,7 +84,7 @@ Version imprimable A5 réservée à la boutique : bouton « Ouvrir le menu à im
    - `COMMANDES_MOT_DE_PASSE` (accès à la page `/commandes`)
    - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (arrhes en ligne, facultatif)
 5. Dans l'app GitHub (Settings → Developer settings → GitHub Apps), chaque adresse du site doit avoir son *Callback URL* : `https://<adresse>/api/keystatic/github/oauth/callback`.
-6. Domaine : le nom reste acheté chez OVH, mais un domaine personnalisé de Worker demande que sa zone DNS soit gérée par Cloudflare. Ajouter le domaine dans Cloudflare, vérifier que **tous** les enregistrements ont été repris (MX des e-mails OVH, enregistrements Resend), puis remplacer chez OVH les serveurs DNS par ceux de Cloudflare. Ensuite : le Worker → Settings → Domains & Routes → *Custom domain*. Mettre à jour `SITE_URL` (`wrangler.jsonc`), `site` (`astro.config.mjs`), l'adresse du webhook Stripe et la *Callback URL* de l'app GitHub, puis réimprimer le menu (QR code).
+6. Domaine : le nom reste acheté chez OVH, mais un domaine personnalisé de Worker demande que sa zone DNS soit gérée par Cloudflare. Ajouter le domaine dans Cloudflare, vérifier que **tous** les enregistrements ont été repris (MX des e-mails OVH, enregistrements Resend), puis remplacer chez OVH les serveurs DNS par ceux de Cloudflare. Ensuite : le Worker → Settings → Domains & Routes → *Custom domain*. `SITE_URL` (`wrangler.jsonc`) et `site` (`astro.config.mjs`) portent cette adresse. L’adresse `villeniere.christelle.workers.dev` doit rester active : l’admin Keystatic (*Callback URL* de l’app GitHub) et le webhook Stripe l’utilisent.
 
 Tester localement comme en production : `npm run build` puis `npx astro preview`. Règles de dates et d'arrhes : `npm test`.
 

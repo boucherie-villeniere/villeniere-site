@@ -71,7 +71,8 @@ export const POST: APIRoute = async ({ request }) => {
   if (arrhes && !c.email?.trim()) return reponse(422, { erreur: 'Merci d’indiquer votre e-mail : vous y recevrez la confirmation de votre commande.' });
   const montant = arrhesPour(evenement, lignes);
   const etiquette = evenement ? `${evenement.nom} — ` : '';
-  const origine = new URL(request.url).origin;
+  // Les e-mails portent l'adresse publique ; le paiement ramène le client là où il a commandé.
+  const origine = env.SITE_URL;
 
   // 1. On enregistre la commande (planning /commandes). Si la base est
   //    indisponible, l'e-mail à la boucherie part quand même : rien n'est perdu.
@@ -132,7 +133,7 @@ export const POST: APIRoute = async ({ request }) => {
   let paiement: string | null = null;
   const payable = peutPayerEnLigne(enregistree);
   if (payable && c.paiement === 'en-ligne') {
-    paiement = await ouvrirPaiement(enregistree, origine).catch((e) => {
+    paiement = await ouvrirPaiement(enregistree, new URL(request.url).origin).catch((e) => {
       console.error('[commande] paiement non ouvert', e);
       return null;
     });
