@@ -29,27 +29,57 @@ export const paragraphesHtml = (texte = '', style = '') =>
     .map((p) => `<p style="margin:0 0 14px;${style}">${echapper(p).replace(/\n/g, '<br>')}</p>`)
     .join('');
 
+/** Version texte : sans elle, beaucoup de messageries classent le message en indésirable. */
+export const versTexte = (html: string) =>
+  html
+    .replace(/<head>[\s\S]*?<\/head>/, '')
+    .replace(/<div style="display:none[\s\S]*?<\/div>/, '')
+    .replace(/<a href="(https?:[^"]+)"[^>]*>\s*([^<]+?)\s*<\/a>/g, '$2 ($1)')
+    .replace(/<br\s*\/?>|<\/(p|tr|h1|div)>/g, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&')
+    .split('\n')
+    .map((l) => l.replace(/[^\S\n]+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
 export async function envoyerEmail(
   cle: string | undefined,
   { to, sujet, html, replyTo, expediteur }: { to: string; sujet: string; html: string; replyTo?: string; expediteur?: string },
 ) {
   if (!cle) {
+    if (import.meta.env.PROD) throw new Error('RESEND_API_KEY absente : e-mail non envoyé');
     // En local sans clé : on signale l'e-mail dans la console au lieu de l'envoyer.
     console.info(`\n[e-mail] non envoyé (RESEND_API_KEY absente)\nÀ : ${to}\nObjet : ${sujet}\n`);
     return;
   }
-  const res = await fetch('https://api.resend.com/emails', {
+  const requete = {
     method: 'POST',
-    headers: { Authorization: `Bearer ${cle}`, 'Content-Type': 'application/json' },
+    // Même identifiant à chaque essai : Resend n'envoie qu'une fois.
+    headers: { Authorization: `Bearer ${cle}`, 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
     body: JSON.stringify({
       from: expediteur || EXPEDITEUR_DEFAUT,
       to,
       subject: sujet,
       html,
+      text: versTexte(html),
       ...(replyTo ? { reply_to: replyTo } : {}),
     }),
-  });
-  if (!res.ok) throw new Error(`Resend ${res.status} : ${await res.text()}`);
+  };
+  // Trop d'envois à la seconde ou panne passagère : deux nouveaux essais.
+  for (let essai = 0; ; essai++) {
+    const res = await fetch('https://api.resend.com/emails', requete);
+    if (res.ok) return;
+    const erreur = new Error(`Resend ${res.status} : ${await res.text()}`);
+    if (essai === 2 || (res.status !== 429 && res.status < 500)) throw erreur;
+    await new Promise((r) => setTimeout(r, 1100));
+  }
 }
 
 /** Tableau des plats commandés. */
@@ -126,7 +156,7 @@ export function gabarit({ origine, titre, contenu, r, apercu = '' }: { origine: 
           <p style="margin:0;font:14px/1.6 Arial,sans-serif;color:#d9d4cb">
             ${echapper(adresse)}<br>
             ${tel ? `${tel.replace(`color:${C.encre}`, 'color:#ffffff')}<br>` : ''}
-            <a href="${plan}" style="color:${C.or}">Voir le plan</a> · <a href="${origine}" style="color:${C.or}">boucherie-villeniere.fr</a>
+            <a href="${plan}" style="color:${C.or}">Voir le plan</a> · <a href="${origine}" style="color:${C.or}">Notre site</a>
           </p>
         </td></tr>
       </table>

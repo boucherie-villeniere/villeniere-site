@@ -454,9 +454,17 @@ const ILLUSTRATIONS: Record<string, string> = {
   [data-commande-ouverte] .cm-retirer[data-quantite]:hover {
     border-color: var(--or);
   }
+  /* Zone tactile plus large que le dessin du bouton. */
+  .cm-retirer--rond::after,
+  .cm-ajouter--rond::after {
+    content: '';
+    position: absolute;
+    inset: -6px -3px;
+  }
   .cm-retirer--rond {
-    width: 30px;
-    height: 30px;
+    position: relative;
+    width: 34px;
+    height: 34px;
   }
   .cm-retirer--prix {
     width: 24px;
@@ -480,8 +488,8 @@ const ILLUSTRATIONS: Record<string, string> = {
     position: relative;
     display: inline-grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
     padding: 0;
     border: 1px solid var(--or);
     border-radius: 999px;

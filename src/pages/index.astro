@@ -4,7 +4,7 @@ import Photo from '../components/Photo.astro';
 import BlocTextePhoto from '../components/BlocTextePhoto.astro';
 import StatutJour from '../components/StatutJour.astro';
 import TempsFortsAccueil from '../components/TempsFortsAccueil.astro';
-import { getAccueil, getPlats, getReglages, getClickCollect, pagesVisibles } from '../lib/data';
+import { getAccueil, getPlats, getReglages, getClickCollect, getTempsFortsCommandables, pagesVisibles } from '../lib/data';
 import { formaterPrix, UNITES } from '../lib/commande';
 
 const a = getAccueil();
@@ -12,7 +12,9 @@ const r = getReglages();
 const cc = getClickCollect();
 const plats = getPlats().slice(0, 4);
 const tel = r.telephone?.replace(/\s/g, '');
-const pages = pagesVisibles(r);
+const pages = pagesVisibles();
+const clickCollect = cc.actif && pages.clickCollect;
+const itineraire = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`Boucherie Villenière, ${r.adresse}, ${r.codePostal} ${r.ville}`)}`;
 ---
 
 <Base title="Accueil" description={a.sousTitre}>
@@ -24,7 +26,14 @@ const pages = pagesVisibles(r);
         {a.sousTitre && <p class="chapo" data-reveal style="--i:3">{a.sousTitre}</p>}
         <div class="hero-actions" data-reveal style="--i:4">
           {
-            cc.actif && (
+            getTempsFortsCommandables().map((t) => (
+              <a class="bouton bouton--or" href={`/${t.slug}#carte`} data-temps-fort={t.slug} data-debut={t.debut ?? ''} data-fin={t.fin ?? ''} hidden>
+                Commander pour {t.nom} <span class="fleche" aria-hidden="true">→</span>
+              </a>
+            ))
+          }
+          {
+            clickCollect && (
               <a class="bouton" href="/commander">
                 Commander en ligne <span class="fleche" aria-hidden="true">→</span>
               </a>
@@ -37,7 +46,7 @@ const pages = pagesVisibles(r);
 
       <div class="hero-visuel">
         <div class="cadre-decale">
-          <Photo src={a.image} alt="La devanture de la boucherie Villenière" ratio="4 / 5" position="58% center" eager />
+          <Photo src={a.image} alt="La devanture de la boucherie Villenière" ratio="1 / 1" position="58% center" eager />
         </div>
       </div>
     </div>
@@ -70,7 +79,7 @@ const pages = pagesVisibles(r);
   }
 
   {
-    cc.actif && plats.length > 0 && (
+    clickCollect && plats.length > 0 && (
       <section class="section motif cc">
         <div class="conteneur">
           <div class="entete-section">
@@ -127,12 +136,18 @@ const pages = pagesVisibles(r);
         <h2 data-reveal style="--i:1">{r.adresse}, {r.ville}</h2>
         <div data-reveal style="--i:2"><StatutJour /></div>
         <p class="visite-actions" data-reveal style="--i:3">
-          <a class="bouton" href="/infos-pratiques">Horaires &amp; accès <span class="fleche" aria-hidden="true">→</span></a>
+          {
+            pages.infosPratiques ? (
+              <a class="bouton" href="/infos-pratiques">Horaires &amp; accès <span class="fleche" aria-hidden="true">→</span></a>
+            ) : (
+              <a class="bouton" href={itineraire} target="_blank" rel="noopener">Itinéraire <span class="fleche" aria-hidden="true">→</span></a>
+            )
+          }
           {r.telephone && <a class="lien visite-tel" href={`tel:${tel}`}>{r.telephone}</a>}
         </p>
       </div>
       <div class="cadre-decale">
-        <Photo src="/images/accueil/facade.webp" alt="La boutique, avenue du Président Wilson" ratio="3 / 2" />
+        <Photo src="/brand/facade.webp" alt="La boutique, avenue du Président Wilson" ratio="3 / 2" />
       </div>
     </div>
   </section>
@@ -141,13 +156,13 @@ const pages = pagesVisibles(r);
 <style>
   /* Hero */
   .hero {
-    padding-block: clamp(32px, 6vw, 80px) clamp(56px, 8vw, 112px);
+    padding-block: clamp(20px, 3vw, 44px) clamp(28px, 4vw, 56px);
   }
   .hero-grille {
     display: grid;
     grid-template-columns: 1.15fr 0.85fr;
     align-items: center;
-    gap: clamp(40px, 7vw, 110px);
+    gap: clamp(28px, 5vw, 80px);
   }
   .hero h1 {
     margin-bottom: 0.4em;
@@ -160,10 +175,10 @@ const pages = pagesVisibles(r);
     display: flex;
     flex-wrap: wrap;
     gap: 14px;
-    margin-top: 36px;
+    margin-top: 24px;
   }
   .hero-statut {
-    margin-top: 28px;
+    margin-top: 18px;
   }
   .hero-visuel {
     position: relative;
@@ -176,14 +191,14 @@ const pages = pagesVisibles(r);
     margin: 0;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: clamp(32px, 5vw, 72px);
+    gap: clamp(22px, 4vw, 56px);
   }
   .filet {
     display: block;
     width: 48px;
     height: 1px;
     background: var(--or);
-    margin: 0 0 26px;
+    margin: 0 0 14px;
   }
   .engagements h2 {
     font-size: clamp(1.6rem, 2.4vw, 2rem);
@@ -199,7 +214,7 @@ const pages = pagesVisibles(r);
     grid-template-columns: 1.2fr 1fr;
     align-items: end;
     gap: 32px 64px;
-    margin-bottom: clamp(40px, 6vw, 72px);
+    margin-bottom: clamp(24px, 3vw, 40px);
   }
   .entete-section h2 {
     margin: 0;
@@ -276,7 +291,7 @@ const pages = pagesVisibles(r);
     display: none;
   }
   .cc-suite {
-    margin: clamp(40px, 5vw, 64px) 0 0;
+    margin: clamp(24px, 3vw, 36px) 0 0;
     text-align: center;
   }
 
@@ -287,7 +302,7 @@ const pages = pagesVisibles(r);
   .visite-grille {
     display: grid;
     grid-template-columns: 1fr 1.25fr;
-    gap: clamp(40px, 7vw, 110px);
+    gap: clamp(24px, 5vw, 72px);
     align-items: center;
   }
   .visite h2 {
@@ -297,8 +312,8 @@ const pages = pagesVisibles(r);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 28px;
-    margin-top: 36px;
+    gap: 20px;
+    margin-top: 22px;
   }
   .visite-tel {
     font: 500 1rem/1 var(--corps);

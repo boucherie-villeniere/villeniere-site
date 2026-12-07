@@ -11,6 +11,8 @@ interface Env {
   OVH_CONSUMER_KEY?: string;
   OVH_SMS_SERVICE?: string;
   OVH_SMS_EXPEDITEUR?: string;
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
 }
 
 // Même chose pour `env` importé de « cloudflare:workers ».
@@ -23,5 +25,12 @@ declare namespace Cloudflare {
     OVH_SMS_SERVICE?: string;
     OVH_SMS_EXPEDITEUR?: string;
     GOOGLE_MAPS_CLE?: string;
+    DB: D1Database;
+    RESEND_API_KEY?: string;
+    COMMANDES_EXPEDITEUR?: string;
+    STRIPE_SECRET_KEY?: string;
+    STRIPE_WEBHOOK_SECRET?: string;
+    /** Tests locaux : adresse d'un faux serveur Stripe. */
+    STRIPE_API?: string;
   }
 }

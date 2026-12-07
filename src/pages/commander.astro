@@ -2,9 +2,10 @@
 import Base from '../layouts/Base.astro';
 import EntetePage from '../components/EntetePage.astro';
 import Commander from '../components/Commander.tsx';
-import { getClickCollect, getProduitsVente, getReglages } from '../lib/data';
+import { getClickCollect, getProduitsVente, getReglages, pagesVisibles } from '../lib/data';
 import '../styles/commander.css';
 
+if (!pagesVisibles().clickCollect) return Astro.redirect('/');
 const cc = getClickCollect();
 const produits = getProduitsVente();
 const r = getReglages();

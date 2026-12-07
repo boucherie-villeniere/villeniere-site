@@ -35,6 +35,11 @@
   box-sizing: border-box;
 }
 
+/* « hidden » l'emporte toujours, même sur un élément en flex ou en grille. */
+[hidden] {
+  display: none !important;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
@@ -101,7 +106,7 @@ p {
 }
 
 .section {
-  padding-block: clamp(40px, 6vw, 88px);
+  padding-block: clamp(26px, 3.6vw, 52px);
 }
 
 .surtitre {
@@ -231,7 +236,7 @@ p {
 /* Frise qui défile en continu. */
 .ruban {
   overflow: hidden;
-  padding-block: 28px;
+  padding-block: 14px;
   border-block: 1px solid var(--ligne);
 }
 .ruban-piste {
@@ -240,7 +245,7 @@ p {
   animation: ruban 60s linear infinite;
 }
 .ruban-piste img {
-  height: 40px;
+  height: 30px;
   width: auto;
   /* Les frises s'enchaînent bord à bord (léger chevauchement pour absorber la marge du SVG). */
   margin-right: -3px;

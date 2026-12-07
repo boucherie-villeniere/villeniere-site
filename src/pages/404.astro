@@ -1,6 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
 import EntetePage from '../components/EntetePage.astro';
+import { pagesVisibles } from '../lib/data';
+
+const pages = pagesVisibles();
 ---
 
 <Base title="Page introuvable" description="Cette page n’existe pas ou a changé d’adresse.">
@@ -8,8 +11,8 @@ import EntetePage from '../components/EntetePage.astro';
   <section class="section retour">
     <div class="conteneur">
       <a class="bouton" href="/">Retour à l’accueil <span class="fleche" aria-hidden="true">→</span></a>
-      <a class="bouton bouton--contour" href="/commander">Click &amp; collect</a>
-      <a class="bouton bouton--contour" href="/infos-pratiques">Infos pratiques</a>
+      {pages.clickCollect && <a class="bouton bouton--contour" href="/commander">Click &amp; collect</a>}
+      {pages.infosPratiques && <a class="bouton bouton--contour" href="/infos-pratiques">Infos pratiques</a>}
     </div>
   </section>
 </Base>

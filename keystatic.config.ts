@@ -1,4 +1,5 @@
 import { config, fields, collection, singleton } from '@keystatic/core';
+import { aide, liste } from './src/keystatic/aide';
 import { boutonImpression } from './src/keystatic/bouton-impression';
 
 // En local : édition directe des fichiers. En ligne : passer en mode GitHub
@@ -70,43 +71,27 @@ const UNITES_VENTE = [
 ] as const;
 
 export default config({
+  locale: 'fr-FR',
   storage: githubRepo ? { kind: 'github', repo: githubRepo } : { kind: 'local' },
   ui: {
     brand: { name: 'Villenière' },
+    // Du plus utilisé au plus rare. Accès direct par tâche : page /gestion.
     navigation: {
-      'Click & collect': ['plats', 'clickCollect'],
-      'Temps forts': ['tempsForts'],
-      'Nos viandes': ['produits', 'viandes', 'cuissons', 'morceaux'],
-      'Pages du site': ['accueil', 'boucherie'],
-      'Infos pratiques': ['reglages'],
+      'Au quotidien': ['tempsForts', 'reglages', 'clickCollect'],
+      'Click & collect de tous les jours': ['plats'],
+      'Textes des pages': ['accueil', 'boucherie', 'produits'],
+      'Guide des viandes': ['viandes', 'cuissons', 'morceaux'],
+      'Réglages (rarement)': ['pages', 'emails', 'mentions'],
     },
   },
   singletons: {
     reglages: singleton({
-      label: 'Horaires, adresse & contact',
+      label: 'Bandeau, horaires & contact',
       path: 'src/content/reglages',
       schema: {
         annonce: fields.text({
           label: 'Bandeau d’annonce',
           description: 'Message qui défile en haut de toutes les pages (fermeture, nouveauté…). Laissez vide pour le masquer. Emoji acceptés : touche Windows + point (;) sur PC, Ctrl + Cmd + Espace sur Mac, ou copier-coller.',
-        }),
-        adresse: fields.text({ label: 'Adresse', validation: { isRequired: true } }),
-        codePostal: fields.text({ label: 'Code postal', validation: { isRequired: true } }),
-        ville: fields.text({ label: 'Ville', validation: { isRequired: true } }),
-        telephone: fields.text({ label: 'Téléphone' }),
-        email: fields.text({ label: 'E-mail de contact' }),
-        instagram: fields.url({ label: 'Lien Instagram' }),
-        facebook: fields.url({ label: 'Lien Facebook' }),
-        pages: fields.object(
-          {
-            laBoucherie: fields.checkbox({ label: 'Page « La boucherie »', defaultValue: true }),
-            nosProduits: fields.checkbox({ label: 'Page « Nos viandes »', defaultValue: true }),
-          },
-          { label: 'Pages affichées', description: 'Décochez une page pour la retirer du menu et du site, le temps de la préparer.' },
-        ),
-        googlePlaceId: fields.text({
-          label: 'Fiche Google (identifiant)',
-          description: 'Une fois rempli (et la clé Google configurée), le site affiche les horaires de votre fiche Google, fermetures exceptionnelles comprises : vous ne les modifiez plus qu’à un seul endroit. Les horaires ci-dessous servent alors de secours.',
         }),
         horaires: fields.array(
           fields.object({
@@ -115,15 +100,17 @@ export default config({
           }),
           { label: 'Horaires d’ouverture', itemLabel: (p) => `${p.fields.jour.value} : ${p.fields.plages.value}` },
         ),
-        legal: fields.object(
-          {
-            raisonSociale: fields.text({ label: 'Raison sociale' }),
-            siret: fields.text({ label: 'SIRET' }),
-            responsable: fields.text({ label: 'Responsable de la publication' }),
-            hebergeur: fields.text({ label: 'Hébergeur', defaultValue: 'Cloudflare, Inc. — 101 Townsend Street, San Francisco, CA 94107, USA' }),
-          },
-          { label: 'Mentions légales' },
-        ),
+        adresse: fields.text({ label: 'Adresse', validation: { isRequired: true } }),
+        codePostal: fields.text({ label: 'Code postal', validation: { isRequired: true } }),
+        ville: fields.text({ label: 'Ville', validation: { isRequired: true } }),
+        telephone: fields.text({ label: 'Téléphone' }),
+        email: fields.text({ label: 'E-mail de contact' }),
+        instagram: fields.url({ label: 'Lien Instagram' }),
+        facebook: fields.url({ label: 'Lien Facebook' }),
+        googlePlaceId: fields.text({
+          label: 'Fiche Google (identifiant)',
+          description: 'Une fois rempli (et la clé Google configurée), le site affiche les horaires de votre fiche Google, fermetures exceptionnelles comprises : vous ne les modifiez plus qu’à un seul endroit. Les horaires ci-dessus servent alors de secours.',
+        }),
       },
     }),
 
@@ -188,12 +175,20 @@ export default config({
     }),
 
     clickCollect: singleton({
-      label: 'Réglages du click & collect',
+      label: 'Jours & horaires de retrait',
       path: 'src/content/click-collect',
       schema: {
+        aide: aide(
+          'À quoi sert cet écran ?',
+          liste(
+            'Partagé par le click & collect et les commandes de Noël : jours, créneaux, fermetures, heure limite la veille.',
+            'Seulement pour le click & collect : le nombre de jours à l’avance.',
+            'Dates de retrait et date limite de Noël : dans Noël & temps forts → Noël → Commande en ligne.',
+          ),
+        ),
         actif: fields.checkbox({
           label: 'Commandes en ligne ouvertes',
-          description: 'Décochez pour suspendre toutes les commandes (vacances, rupture…).',
+          description: 'Décochez pour suspendre toutes les commandes, Noël compris (vacances, rupture…).',
           defaultValue: true,
         }),
         messageFerme: fields.text({
@@ -201,11 +196,7 @@ export default config({
           multiline: true,
           defaultValue: 'Les commandes en ligne sont momentanément suspendues. Appelez-nous, on s’arrange !',
         }),
-        intro: fields.text({ label: 'Texte d’introduction', multiline: true }),
-        emailCommandes: fields.text({
-          label: 'E-mail qui reçoit les commandes',
-          validation: { isRequired: true },
-        }),
+        intro: fields.text({ label: 'Click & collect : texte d’introduction', multiline: true }),
         joursRetrait: fields.multiselect({ label: 'Jours de retrait possibles', options: JOURS, defaultValue: ['mar', 'mer', 'jeu', 'ven', 'sam'] }),
         creneaux: fields.array(fields.text({ label: 'Créneau (ex. 11h – 12h)' }), {
           label: 'Créneaux de retrait habituels',
@@ -233,7 +224,8 @@ export default config({
           validation: { min: 0, max: 23 },
         }),
         joursAvance: fields.integer({
-          label: 'Commande possible jusqu’à … jours à l’avance',
+          label: 'Click & collect : commande possible jusqu’à … jours à l’avance',
+          description: 'Ne concerne pas Noël, qui a ses propres dates.',
           defaultValue: 7,
           validation: { min: 1, max: 30 },
         }),
@@ -242,29 +234,81 @@ export default config({
           itemLabel: (p) => p.value ?? '',
         }),
         mentionPaiement: fields.text({
-          label: 'Mention paiement',
+          label: 'Click & collect : mention paiement',
           defaultValue: 'Le règlement se fait en boutique, au moment du retrait.',
         }),
+      },
+    }),
+
+    pages: singleton({
+      label: 'Pages en ligne',
+      path: 'src/content/pages',
+      schema: {
+        aide: aide(
+          'Choisir les pages visibles',
+          liste('L’accueil est toujours en ligne.', 'La page d’un temps fort (Noël…) se règle dans sa propre fiche.', 'Décocher une page la retire du menu et du site, sans rien effacer.'),
+        ),
+        clickCollect: fields.checkbox({ label: 'Click & collect de tous les jours', description: 'Sans effet sur les commandes de Noël.', defaultValue: true }),
+        infosPratiques: fields.checkbox({ label: 'Infos pratiques', defaultValue: true }),
+        laBoucherie: fields.checkbox({ label: 'La boucherie', defaultValue: true }),
+        nosProduits: fields.checkbox({ label: 'Nos viandes', defaultValue: true }),
+      },
+    }),
+
+    emails: singleton({
+      label: 'E-mails',
+      path: 'src/content/emails',
+      schema: {
+        emailCommandes: fields.text({
+          label: 'E-mail qui reçoit les commandes',
+          description: 'L’adresse que la boutique consulte : elle reçoit chaque commande, les arrhes payées en ligne et le récapitulatif du matin.',
+          validation: { isRequired: true },
+        }),
+        aide: aide(
+          'E-mails envoyés tout seuls au client',
+          liste(
+            'Confirmation, dès la commande : textes ci-dessous.',
+            'Arrhes à régler : 2 jours après la commande, puis 3 jours et 1 jour avant la limite.',
+            'Commande validée : dès que les arrhes sont reçues.',
+            'Rappel : une heure avant le créneau de retrait.',
+          ),
+        ),
         emailClientObjet: fields.text({
-          label: 'E-mail au client : objet',
-          description: 'Envoyé automatiquement si le client a laissé son e-mail. Le détail de la commande, la date et l’adresse sont ajoutés automatiquement.',
+          label: 'Confirmation : objet',
+          description: 'Le détail de la commande, la date et l’adresse sont ajoutés automatiquement.',
           defaultValue: 'Votre commande à la boucherie Villenière',
         }),
         emailClientTitre: fields.text({
-          label: 'E-mail au client : titre',
+          label: 'Confirmation : titre',
           defaultValue: 'Merci pour votre commande !',
         }),
         emailClientIntro: fields.text({
-          label: 'E-mail au client : texte d’accueil',
+          label: 'Confirmation : texte d’accueil',
           description: 'Après « Bonjour [nom], ». Une ligne vide = nouveau paragraphe.',
           multiline: true,
           defaultValue: 'Nous avons bien reçu votre commande, nous vous la préparons avec soin.',
         }),
         emailClientFin: fields.text({
-          label: 'E-mail au client : message de fin',
+          label: 'Confirmation : message de fin',
           multiline: true,
           defaultValue: 'Un empêchement ? Appelez-nous, tout simplement. À très vite à la boutique !',
         }),
+      },
+    }),
+
+    mentions: singleton({
+      label: 'Mentions légales',
+      path: 'src/content/mentions',
+      schema: {
+        raisonSociale: fields.text({ label: 'Raison sociale', description: 'Nom officiel de l’entreprise, tel qu’il figure sur l’extrait Kbis.' }),
+        formeJuridique: fields.text({ label: 'Forme juridique et capital', description: 'Ex. « SARL au capital de 5 000 € » ou « Entreprise individuelle ».' }),
+        siege: fields.text({ label: 'Adresse du siège', description: 'Seulement si elle est différente de la boutique.' }),
+        siret: fields.text({ label: 'SIRET' }),
+        rcs: fields.text({ label: 'Immatriculation', description: 'Ex. « RCS Bobigny 123 456 789 ».' }),
+        tva: fields.text({ label: 'Numéro de TVA intracommunautaire', description: 'Commence par FR.' }),
+        responsable: fields.text({ label: 'Responsable de la publication', description: 'Prénom et nom.' }),
+        mediateur: fields.text({ label: 'Médiateur de la consommation', description: 'Nom, adresse et site du médiateur auquel l’entreprise adhère.', multiline: true }),
+        hebergeur: fields.text({ label: 'Hébergeur', defaultValue: 'Cloudflare, Inc. — 101 Townsend Street, San Francisco, CA 94107, USA' }),
       },
     }),
   },
@@ -341,7 +385,7 @@ export default config({
     }),
 
     tempsForts: collection({
-      label: 'Temps forts (Noël, Halloween, Galette…)',
+      label: 'Noël & temps forts',
       path: 'src/content/temps-forts/*',
       slugField: 'nom',
       columns: ['nom', 'debut', 'fin'],
@@ -350,6 +394,15 @@ export default config({
           name: { label: 'Nom (ex. Noël)', validation: { isRequired: true } },
           slug: { label: 'Adresse de la page', description: 'Ex. « noel » donne boucherie-villeniere.fr/noel' },
         }),
+        aide: aide(
+          'Où modifier quoi ?',
+          liste(
+            'Dates, arrhes, message « commandes closes » : Carte / menu → Commande en ligne.',
+            'Un prix ou un produit : Carte / menu → Rubriques → la rubrique → le produit.',
+            'Les farces et leurs prix : Carte / menu → Farces proposées.',
+            'Le menu papier : bouton juste après la carte.',
+          ),
+        ),
         actif: fields.checkbox({
           label: 'Activé',
           description: 'Décochez pour tout masquer, quelles que soient les dates.',
@@ -357,6 +410,154 @@ export default config({
         }),
         debut: fields.date({ label: 'Visible à partir du', description: 'Laissez vide pour afficher dès maintenant.' }),
         fin: fields.date({ label: 'Visible jusqu’au (inclus)', description: 'Laissez vide pour ne pas fixer de fin.' }),
+        carte: fields.object(
+          {
+            commande: fields.object(
+              {
+                actif: fields.checkbox({ label: 'Commande en ligne de cette carte', defaultValue: false }),
+                dateLimite: fields.date({ label: 'Dernier jour pour commander', description: 'Laissez vide : pas de date limite (hors heure limite habituelle).' }),
+                retraitDu: fields.date({ label: 'Retrait possible à partir du' }),
+                retraitAu: fields.date({ label: 'Retrait possible jusqu’au (inclus)' }),
+                montantArrhes: fields.number({ label: 'Montant des arrhes (€)', description: 'Repris dans le planning et le SMS préparé. Pensez à le garder cohérent avec la mention ci-dessous.', step: 1, validation: { min: 1 } }),
+                modalitesArrhes: fields.text({
+                  label: 'Comment payer les arrhes',
+                  description: 'Ajouté au SMS préparé depuis le planning. Ex. « Par Wero au 06… ou en boutique ».',
+                  multiline: true,
+                }),
+                mentionArrhes: fields.text({
+                  label: 'Mention sur les arrhes',
+                  description: 'Affichée sur la carte, dans la commande, la confirmation, les e-mails et le menu imprimé. Remplace la mention de paiement habituelle. Vide : pas d’arrhes.',
+                  multiline: true,
+                }),
+                message: fields.text({
+                  label: 'Message quand les commandes sont ouvertes',
+                  description: 'Au-dessus de la carte. Le premier « + » du texte s’affiche comme le bouton.',
+                  multiline: true,
+                  defaultValue: 'Commandez en ligne, retirez en boutique : le règlement se fait au retrait.',
+                }),
+                messageClos: fields.text({
+                  label: 'Message quand les commandes sont closes',
+                  description: 'S’affiche tout seul après le dernier jour pour commander. Vide : aucun message.',
+                  multiline: true,
+                }),
+              },
+              {
+                label: 'Commande en ligne',
+                description: 'Jours et créneaux de retrait : ceux du click & collect habituel, limités aux dates ci-dessous.',
+              },
+            ),
+            titre: fields.text({ label: 'Titre de la carte', description: 'En couverture du menu imprimé, ex. « Passez vos commandes pour les fêtes ! »' }),
+            rubriques: fields.array(
+              fields.object({
+                titre: fields.text({ label: 'Titre de la rubrique', description: 'Ex. Foie gras, Volailles festives, Bœuf…' }),
+                intro: fields.text({ label: 'Texte d’introduction', multiline: true }),
+                encadres: fields.array(
+                  fields.object({
+                    illustration: fields.select({
+                      label: 'Dessin',
+                      options: [
+                        { label: 'Rôti en melon', value: 'melon' },
+                        { label: 'Rôti allongé', value: 'roti-allonge' },
+                        { label: 'Volaille rôtie', value: 'volaille' },
+                        { label: 'Aucun', value: 'aucun' },
+                      ],
+                      defaultValue: 'aucun',
+                    }),
+                    titre: fields.text({ label: 'Titre' }),
+                    texte: fields.text({ label: 'Texte', multiline: true }),
+                  }),
+                  { label: 'Encadrés illustrés (ex. Melon / Rôti allongé)', itemLabel: (p) => p.fields.titre.value || 'Encadré' },
+                ),
+                colonnes: fields.array(fields.text({ label: 'Nom de la variante' }), {
+                  label: 'Variantes en colonnes (optionnel)',
+                  description: 'Ex. les farces : « pommes caramélisées et châtaignes », « morilles et crème »… Chaque produit aura alors un prix par variante.',
+                  itemLabel: (p) => p.value,
+                }),
+                produits: fields.array(
+                  fields.object({
+                    nom: fields.text({ label: 'Nom', validation: { isRequired: true }, description: 'Sans prix ni précision, la ligne devient un intertitre (ex. « Accompagnements »).' }),
+                    detail: fields.text({ label: 'Précision', description: 'Ex. « 4 à 6 pers. », « lobe d’environ 500 g ».' }),
+                    prix: fields.number({ label: 'Prix', step: 0.01 }),
+                    unite: fields.select({
+                      label: 'Unité',
+                      options: [
+                        { label: '€/kg', value: 'kg' },
+                        { label: '€', value: 'piece' },
+                        { label: '€ la pièce', value: 'la-piece' },
+                        { label: '€/pers.', value: 'pers' },
+                      ],
+                      defaultValue: 'kg',
+                    }),
+                    prixVariantes: fields.array(fields.number({ label: 'Prix', step: 0.01 }), {
+                      label: 'Prix par variante (dans l’ordre des colonnes)',
+                      itemLabel: (p) => String(p.value ?? ''),
+                    }),
+                    commandable: fields.checkbox({ label: 'Commandable en ligne', defaultValue: true }),
+                    saisie: fields.select({
+                      label: 'Produit au kilo : que demander au client ?',
+                      options: [
+                        { label: 'Le poids souhaité (viandes)', value: 'poids' },
+                        { label: 'Le nombre de personnes (volailles)', value: 'personnes' },
+                        { label: 'Un simple nombre de pièces', value: 'piece' },
+                      ],
+                      defaultValue: 'poids',
+                    }),
+                    personnesMin: fields.integer({ label: 'Nombre de personnes : minimum', validation: { min: 1, max: 40 } }),
+                    personnesMax: fields.integer({ label: 'Nombre de personnes : maximum', validation: { min: 1, max: 40 } }),
+                    poids: fields.number({
+                      label: 'Poids pour estimer le prix (kg)',
+                      description: 'Par personne si l’on demande le nombre de personnes (ex. 0,45), ou d’une pièce si l’on compte en pièces (ex. 0,5). Vide : le client voit « prix à la pesée », sans montant.',
+                      step: 0.05,
+                    }),
+                    farce: fields.checkbox({ label: 'Proposer le choix de la farce', description: 'Volailles entières. Les farces se règlent plus bas : « Farces proposées ».', defaultValue: false }),
+                    accompagnement: fields.checkbox({
+                      label: 'Accompagnement offert avec le plat (ex. sauce)',
+                      description: 'Seulement si aucun prix n’est indiqué. Le client l’ajoute avec le + puis précise, plat par plat, avec ou sans.',
+                      defaultValue: false,
+                    }),
+                    avecSauce: fields.checkbox({ label: 'Ce plat peut être servi avec l’accompagnement', defaultValue: false }),
+                    allergenes: fields.multiselect({ label: 'Allergènes', options: ALLERGENES }),
+                    quantiteMax: fields.integer({ label: 'Quantité maximum par commande', defaultValue: 10, validation: { min: 1, max: 99 } }),
+                  }),
+                  {
+                    label: 'Produits',
+                    itemLabel: (p) => `${p.fields.nom.value}${p.fields.prix.value != null ? ` — ${p.fields.prix.value} €` : ''}`,
+                  },
+                ),
+                note: fields.text({ label: 'Note en bas de rubrique', multiline: true }),
+                nouvellePage: fields.checkbox({ label: 'Commencer une nouvelle page (menu imprimé)', defaultValue: false }),
+              }),
+              { label: 'Rubriques', itemLabel: (p) => p.fields.titre.value || 'Rubrique' },
+            ),
+            farces: fields.array(
+              fields.object({
+                nom: fields.text({ label: 'Nom de la farce', validation: { isRequired: true } }),
+                prixKg: fields.number({ label: 'Prix au kilo (€/kg)', description: 'Vide : aucun montant n’est annoncé au client.', step: 0.01 }),
+              }),
+              { label: 'Farces proposées sur les volailles entières', itemLabel: (p) => p.fields.nom.value },
+            ),
+            farceGrammes: fields.integer({
+              label: 'Quantité de farce par volaille (g)',
+              description: 'Sert à calculer le prix de la farce par volaille : prix au kilo × cette quantité.',
+              defaultValue: 500,
+              validation: { min: 50, max: 3000 },
+            }),
+            mentionAllergenes: fields.text({
+              label: 'Mention sur les allergènes',
+              defaultValue: 'Allergènes : liste complète disponible sur demande en boutique.',
+            }),
+            piedDeCarte: fields.text({ label: 'Mot de la fin', multiline: true, description: 'Ex. la sélection de vins.' }),
+            lienQR: fields.text({
+              label: 'Lien du QR code (menu imprimé)',
+              description: 'Laissez vide : la carte commandable de ce temps fort, sinon la page de commande du site.',
+            }),
+          },
+          {
+            label: 'Carte / menu',
+            description: 'Affichée sur la page du temps fort. Le menu à imprimer (PDF) s’ouvre avec le bouton juste en dessous.',
+          },
+        ),
+        imprimer: boutonImpression(),
         affichage: fields.select({
           label: 'Où l’afficher ?',
           options: [
@@ -398,148 +599,6 @@ export default config({
           { label: 'Bouton' },
         ),
         ordre: fields.integer({ label: 'Priorité', description: 'Si deux temps forts se chevauchent, le plus petit nombre passe devant.', defaultValue: 10 }),
-        carte: fields.object(
-          {
-            titre: fields.text({ label: 'Titre de la carte', description: 'En couverture du menu imprimé, ex. « Passez vos commandes pour les fêtes ! »' }),
-            rubriques: fields.array(
-              fields.object({
-                titre: fields.text({ label: 'Titre de la rubrique', description: 'Ex. Foie gras, Volailles festives, Bœuf…' }),
-                intro: fields.text({ label: 'Texte d’introduction', multiline: true }),
-                encadres: fields.array(
-                  fields.object({
-                    illustration: fields.select({
-                      label: 'Dessin',
-                      options: [
-                        { label: 'Rôti en melon', value: 'melon' },
-                        { label: 'Rôti allongé', value: 'roti-allonge' },
-                        { label: 'Volaille rôtie', value: 'volaille' },
-                        { label: 'Aucun', value: 'aucun' },
-                      ],
-                      defaultValue: 'aucun',
-                    }),
-                    titre: fields.text({ label: 'Titre' }),
-                    texte: fields.text({ label: 'Texte', multiline: true }),
-                  }),
-                  { label: 'Encadrés illustrés (ex. Melon / Rôti allongé)', itemLabel: (p) => p.fields.titre.value || 'Encadré' },
-                ),
-                colonnes: fields.array(fields.text({ label: 'Nom de la variante' }), {
-                  label: 'Variantes en colonnes (optionnel)',
-                  description: 'Ex. les farces : « pommes caramélisées et châtaignes », « morilles et crème »… Chaque produit aura alors un prix par variante.',
-                  itemLabel: (p) => p.value,
-                }),
-                produits: fields.array(
-                  fields.object({
-                    nom: fields.text({ label: 'Nom', description: 'Sans prix ni précision, la ligne devient un intertitre (ex. « Accompagnements »).' }),
-                    detail: fields.text({ label: 'Précision', description: 'Ex. « 4 à 6 pers. », « lobe d’environ 500 g ».' }),
-                    prix: fields.number({ label: 'Prix', step: 0.01 }),
-                    unite: fields.select({
-                      label: 'Unité',
-                      options: [
-                        { label: '€/kg', value: 'kg' },
-                        { label: '€', value: 'piece' },
-                        { label: '€ la pièce', value: 'la-piece' },
-                        { label: '€/pers.', value: 'pers' },
-                      ],
-                      defaultValue: 'kg',
-                    }),
-                    prixVariantes: fields.array(fields.number({ label: 'Prix', step: 0.01 }), {
-                      label: 'Prix par variante (dans l’ordre des colonnes)',
-                      itemLabel: (p) => String(p.value ?? ''),
-                    }),
-                    commandable: fields.checkbox({ label: 'Commandable en ligne', defaultValue: true }),
-                    saisie: fields.select({
-                      label: 'Produit au kilo : que demander au client ?',
-                      options: [
-                        { label: 'Le poids souhaité (viandes)', value: 'poids' },
-                        { label: 'Le nombre de personnes (volailles)', value: 'personnes' },
-                        { label: 'Un simple nombre de pièces', value: 'piece' },
-                      ],
-                      defaultValue: 'poids',
-                    }),
-                    personnesMin: fields.integer({ label: 'Nombre de personnes : minimum', validation: { min: 1, max: 40 } }),
-                    personnesMax: fields.integer({ label: 'Nombre de personnes : maximum', validation: { min: 1, max: 40 } }),
-                    poids: fields.number({
-                      label: 'Poids pour estimer le prix (kg)',
-                      description: 'Par personne si l’on demande le nombre de personnes (ex. 0,45), ou d’une pièce si l’on compte en pièces (ex. 0,5). Vide : le client voit « prix à la pesée », sans montant.',
-                      step: 0.05,
-                    }),
-                    farce: fields.checkbox({ label: 'Proposer le choix de la farce', description: 'Volailles entières. Les farces se règlent plus bas : « Farces proposées ».', defaultValue: false }),
-                    accompagnement: fields.checkbox({
-                      label: 'Accompagnement compris avec le plat (ex. sauce)',
-                      description: 'Sans prix. Le client l’ajoute avec le + puis précise, plat par plat, avec ou sans.',
-                      defaultValue: false,
-                    }),
-                    avecSauce: fields.checkbox({ label: 'Ce plat peut être servi avec l’accompagnement', defaultValue: false }),
-                    allergenes: fields.multiselect({ label: 'Allergènes', options: ALLERGENES }),
-                    quantiteMax: fields.integer({ label: 'Quantité maximum par commande', defaultValue: 10, validation: { min: 1, max: 99 } }),
-                  }),
-                  {
-                    label: 'Produits',
-                    itemLabel: (p) => `${p.fields.nom.value}${p.fields.prix.value != null ? ` — ${p.fields.prix.value} €` : ''}`,
-                  },
-                ),
-                note: fields.text({ label: 'Note en bas de rubrique', multiline: true }),
-                nouvellePage: fields.checkbox({ label: 'Commencer une nouvelle page (menu imprimé)', defaultValue: false }),
-              }),
-              { label: 'Rubriques', itemLabel: (p) => p.fields.titre.value || 'Rubrique' },
-            ),
-            farces: fields.array(
-              fields.object({
-                nom: fields.text({ label: 'Nom de la farce' }),
-                prixKg: fields.number({ label: 'Prix au kilo (€/kg)', description: 'Vide : aucun montant n’est annoncé au client.', step: 0.01 }),
-              }),
-              { label: 'Farces proposées sur les volailles entières', itemLabel: (p) => p.fields.nom.value },
-            ),
-            farceGrammes: fields.integer({
-              label: 'Quantité de farce par volaille (g)',
-              description: 'Sert à calculer le prix de la farce par volaille : prix au kilo × cette quantité.',
-              defaultValue: 500,
-              validation: { min: 50, max: 3000 },
-            }),
-            mentionAllergenes: fields.text({
-              label: 'Mention sur les allergènes',
-              defaultValue: 'Allergènes : liste complète disponible sur demande en boutique.',
-            }),
-            piedDeCarte: fields.text({ label: 'Mot de la fin', multiline: true, description: 'Ex. la sélection de vins.' }),
-            commande: fields.object(
-              {
-                actif: fields.checkbox({ label: 'Commande en ligne de cette carte', defaultValue: false }),
-                dateLimite: fields.date({ label: 'Dernier jour pour commander', description: 'Laissez vide : pas de date limite (hors heure limite habituelle).' }),
-                retraitDu: fields.date({ label: 'Retrait possible à partir du' }),
-                retraitAu: fields.date({ label: 'Retrait possible jusqu’au (inclus)' }),
-                montantArrhes: fields.number({ label: 'Montant des arrhes (€)', description: 'Repris dans le planning et le SMS préparé. Pensez à le garder cohérent avec la mention ci-dessous.', step: 1 }),
-                modalitesArrhes: fields.text({
-                  label: 'Comment payer les arrhes',
-                  description: 'Ajouté au SMS préparé depuis le planning. Ex. « Par Wero au 06… ou en boutique ».',
-                  multiline: true,
-                }),
-                mentionArrhes: fields.text({
-                  label: 'Mention sur les arrhes',
-                  description: 'Affichée sur la carte, dans la commande, la confirmation, les e-mails et le menu imprimé. Remplace la mention de paiement habituelle. Vide : pas d’arrhes.',
-                  multiline: true,
-                }),
-                message: fields.text({
-                  label: 'Message au-dessus de la carte',
-                  multiline: true,
-                  defaultValue: 'Commandez en ligne, retirez en boutique : le règlement se fait au retrait.',
-                }),
-              },
-              {
-                label: 'Commande en ligne',
-                description: 'Jours et créneaux de retrait : ceux du click & collect habituel, limités aux dates ci-dessous.',
-              },
-            ),
-            lienQR: fields.text({
-              label: 'Lien du QR code (menu imprimé)',
-              description: 'Laissez vide : la carte commandable de ce temps fort, sinon la page de commande du site.',
-            }),
-          },
-          {
-            label: 'Carte / menu',
-            description: 'Affichée sur la page du temps fort. Le menu à imprimer (PDF) s’ouvre avec le bouton en bas de cette page.',
-          },
-        ),
-        imprimer: boutonImpression(),
       },
     }),
 

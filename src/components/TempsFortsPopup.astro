@@ -6,7 +6,11 @@
 import Decor from './Decor.astro';
 import { getTempsForts, lienTempsFort } from '../lib/data';
 
-const popups = getTempsForts().filter((t) => t.affichage === 'popup' || t.affichage === 'les-deux');
+interface Props {
+  popup?: boolean;
+}
+const { popup = true } = Astro.props;
+const popups = getTempsForts().filter((t) => popup && (t.affichage === 'popup' || t.affichage === 'les-deux'));
 ---
 
 {

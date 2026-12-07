@@ -2,8 +2,9 @@
 import Base from '../layouts/Base.astro';
 import EntetePage from '../components/EntetePage.astro';
 import Horaires from '../components/Horaires.astro';
-import { getReglages } from '../lib/data';
+import { getReglages, pagesVisibles } from '../lib/data';
 
+if (!pagesVisibles().infosPratiques) return Astro.redirect('/');
 const r = getReglages();
 const adresseComplete = `Boucherie Villenière, ${r.adresse}, ${r.codePostal} ${r.ville}`;
 const carte = `https://maps.google.com/maps?q=${encodeURIComponent(adresseComplete)}&z=16&output=embed`;

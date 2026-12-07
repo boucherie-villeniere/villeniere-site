@@ -1,5 +1,5 @@
 ---
-import { getReglages } from '../lib/data';
+import { getReglages, getTempsFortsCommandables, pagesVisibles } from '../lib/data';
 import Horaires from './Horaires.astro';
 
 const r = getReglages();
@@ -27,7 +27,10 @@ const tel = (n?: string) => n?.replace(/\s/g, '');
         <ul class="pied-liens">
           {r.instagram && <li><a href={r.instagram} rel="noopener" target="_blank">Instagram</a></li>}
           {r.facebook && <li><a href={r.facebook} rel="noopener" target="_blank">Facebook</a></li>}
-          <li><a href="/commander">Click &amp; collect</a></li>
+          {getTempsFortsCommandables().map((t) => (
+            <li data-temps-fort={t.slug} data-debut={t.debut ?? ''} data-fin={t.fin ?? ''} hidden><a href={`/${t.slug}`}>Commandes {t.nom}</a></li>
+          ))}
+          {pagesVisibles().clickCollect && <li><a href="/commander">Click &amp; collect</a></li>}
           <li><a href="/mentions-legales">Mentions légales</a></li>
         </ul>
       </div>
@@ -38,13 +41,13 @@ const tel = (n?: string) => n?.replace(/\s/g, '');
 
 <style>
   .pied {
-    padding-block: 64px 32px;
+    padding-block: 40px 20px;
     font-size: 0.98rem;
   }
   .pied-logo {
     width: 240px;
     height: auto;
-    margin-bottom: 40px;
+    margin-bottom: 24px;
   }
   .pied-grille {
     display: grid;
@@ -74,8 +77,8 @@ const tel = (n?: string) => n?.replace(/\s/g, '');
     gap: 8px;
   }
   .pied-bas {
-    margin: 48px 0 0;
-    padding-top: 24px;
+    margin: 24px 0 0;
+    padding-top: 16px;
     border-top: 1px solid rgb(194 160 99 / 0.3);
     font-size: 0.85rem;
     opacity: 0.7;

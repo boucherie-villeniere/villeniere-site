@@ -19,7 +19,7 @@ export function boutonImpression(): BasicFormField<null> {
           <p style={{ margin: '0 0 6px', fontWeight: 600, color: '#15181b' }}>Menu à imprimer (PDF)</p>
           <p style={{ margin: '0 0 14px', color: '#4e4b48', fontSize: 14, lineHeight: 1.5 }}>
             Mise en page A5 automatique de la carte ci-dessus, avec le cadre, les dessins et un QR code vers la page de commande.
-            Pensez à enregistrer vos modifications (« Save ») et à attendre la mise à jour du site (1 à 2 minutes) avant d’imprimer.
+            Pensez à enregistrer vos modifications (« Sauvegarder ») et à attendre la mise à jour du site (1 à 2 minutes) avant d’imprimer.
           </p>
           {slug ? (
             <a

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { datesDeRetrait, formaterDate, formaterPrix, libelleTotal, prixLigne, telephoneValide, type Commande, type ReglesRetrait } from '../lib/commande';
+import { arrhesPayablesEnLigne, datesDeRetrait, emailValide, formaterDate, formaterPrix, libelleTotal, plafonnerArrhes, prixLigne, telephoneValide, type Commande, type ReglesRetrait } from '../lib/commande';
 import { demandeUnChoix, libelleFarce, ligneDepuisSlug, POIDS_MAX, POIDS_MIN, slugAvecOptions, type OptionsLigne, type ProduitCommandable } from '../lib/evenement';
 import ChoixRetrait from './ChoixRetrait';
 import Etapes from './Etapes';
@@ -18,6 +18,7 @@ interface Props {
   mentionPaiement?: string;
   /** Des arrhes valident la commande : la confirmation ne la présente pas comme définitive. */
   arrhes?: boolean;
+  montantArrhes?: number | null;
   adresse: string;
 }
 
@@ -30,14 +31,14 @@ type Etat =
   | { type: 'saisie' }
   | { type: 'envoi' }
   | { type: 'erreur'; message: string }
-  | { type: 'ok'; total: string; date: string; creneau: string; lignes: LigneResumee[]; pesee: boolean };
+  | { type: 'ok'; total: string; date: string; creneau: string; lignes: LigneResumee[]; pesee: boolean; lienArrhes: string | null };
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const prixDeBase = (slug: string) => slug.split('|')[0];
 const SANS_FARCE = -1;
 const ETAPES = ['Votre panier', 'Retrait', 'Coordonnées'];
 
-export default function CommandeCarte({ evenement, nom, produits, farces, regles, mentionPaiement, arrhes, adresse }: Props) {
+export default function CommandeCarte({ evenement, nom, produits, farces, regles, mentionPaiement, arrhes, montantArrhes, adresse }: Props) {
   const dates = useMemo(() => datesDeRetrait(regles, produits), [regles, produits]);
   const ouverte = dates.length > 0;
   const cle = `commande-carte-${evenement}`;
@@ -53,9 +54,15 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
   const [pulse, setPulse] = useState(0);
   const [sansSauce, setSansSauce] = useState<Record<string, boolean>>({});
   const [etape, setEtape] = useState(0);
+  // Paiement en ligne proposé seulement s'il est configuré (voir /api/paiement).
+  const [enLigne, setEnLigne] = useState(false);
+  const [reglement, setReglement] = useState<'en-ligne' | 'boutique'>('en-ligne');
   const fenetre = useRef<HTMLDialogElement>(null);
   const fenetreChoix = useRef<HTMLDialogElement>(null);
   const zoneErreur = useRef<HTMLParagraphElement>(null);
+  const titreMerci = useRef<HTMLHeadingElement>(null);
+  // Même commande renvoyée après une coupure : même identifiant, donc pas de doublon.
+  const envoi = useRef({ contenu: '', id: '' });
 
   const parId = useMemo(() => new Map(produits.map((p) => [p.slug, p])), [produits]);
   const lignes = Object.entries(panier)
@@ -69,6 +76,9 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
   const nbArticles = lignes.reduce((s, l) => s + l.q, 0);
   const total = plats.length > 0 ? libelleTotal(lignesTotal) : 'ajoutez un plat';
   const aLaPesee = lignes.some((l) => l.p.aLaPesee);
+  const sommeArrhes = arrhes && montantArrhes ? plafonnerArrhes(montantArrhes, lignesTotal) : 0;
+  const choixReglement = enLigne && arrhesPayablesEnLigne(sommeArrhes, lignesTotal);
+  const payerEnLigne = choixReglement && reglement === 'en-ligne';
 
   const changer = (slug: string, delta: number) => {
     const p = ligneDepuisSlug(produits, farces, slug);
@@ -95,6 +105,14 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
       /* idem */
     }
   }, [panier, restaure, cle]);
+
+  useEffect(() => {
+    if (!arrhes || !montantArrhes) return;
+    fetch('/api/paiement')
+      .then((r) => r.json())
+      .then((d) => setEnLigne((d as { enLigne?: boolean }).enLigne === true))
+      .catch(() => setEnLigne(false));
+  }, [arrhes, montantArrhes]);
 
   // Active les boutons de la carte et écoute leurs clics.
   useEffect(() => {
@@ -179,6 +197,7 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
 
   // Une erreur apparaît toujours à l'écran et reçoit le focus.
   useEffect(() => {
+    if (etat.type === 'ok') titreMerci.current?.focus({ preventScroll: true });
     if (etat.type !== 'erreur') return;
     zoneErreur.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
     zoneErreur.current?.focus({ preventScroll: true });
@@ -194,7 +213,9 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     if (f.get('site')) return; // champ piège anti-robots
-    const telephone = String(f.get('telephone') ?? '');
+    const nomClient = String(f.get('nom') ?? '').trim();
+    const telephone = String(f.get('telephone') ?? '').trim();
+    const email = String(f.get('email') ?? '').trim();
     // On revient sur l'étape qui pose problème, avec le message à l'écran.
     const probleme = plats.length === 0
       ? {
@@ -207,9 +228,15 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
           ? { etape: 1, message: 'Choisissez un horaire de retrait.' }
           : etape < 2
             ? null
-            : !telephoneValide(telephone)
-              ? { etape: 2, message: 'Le numéro de téléphone semble incorrect : indiquez 10 chiffres, par exemple 06 12 34 56 78.' }
-              : null;
+            : !nomClient
+              ? { etape: 2, message: 'Indiquez votre nom.' }
+              : !telephoneValide(telephone)
+                ? { etape: 2, message: 'Le numéro de téléphone semble incorrect : indiquez 10 chiffres, par exemple 06 12 34 56 78.' }
+                : arrhes && !email
+                  ? { etape: 2, message: 'Indiquez votre e-mail : vous y recevrez la confirmation de votre commande.' }
+                  : email && !emailValide(email)
+                    ? { etape: 2, message: 'L’adresse e-mail semble incorrecte : vérifiez-la, la confirmation y sera envoyée.' }
+                    : null;
     if (probleme && probleme.etape <= etape) {
       setEtape(probleme.etape);
       setEtat({ type: 'erreur', message: probleme.message });
@@ -229,15 +256,19 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
       date,
       creneau,
       lignes: envoyees.map((l) => ({ slug: l.slug, quantite: l.q })),
-      nom: String(f.get('nom') ?? ''),
+      nom: nomClient,
       telephone,
-      email: String(f.get('email') ?? '') || undefined,
+      email: email || undefined,
       remarque: String(f.get('remarque') ?? '') || undefined,
+      paiement: payerEnLigne ? 'en-ligne' : 'boutique',
     };
+    const contenu = JSON.stringify(commande);
+    if (envoi.current.contenu !== contenu) envoi.current = { contenu, id: crypto.randomUUID() };
+    commande.envoi = envoi.current.id;
     setEtat({ type: 'envoi' });
     try {
       const res = await fetch('/api/commande', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(commande) });
-      const data = await res.json().catch(() => ({}));
+      const data = (await res.json().catch(() => ({}))) as { erreur?: string; totalAffiche?: string; paiement?: string | null; lienArrhes?: string | null };
       if (!res.ok) throw new Error(data.erreur ?? 'La commande n’a pas pu être envoyée.');
       setEtat({
         type: 'ok',
@@ -245,12 +276,23 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
         date,
         creneau,
         pesee: aLaPesee,
+        lienArrhes: data.lienArrhes ?? null,
         lignes: envoyees.map((l) => ({ nom: ligneDepuisSlug(produits, farces, l.slug)?.nom ?? '', quantite: l.q })),
       });
+      envoi.current = { contenu: '', id: '' };
       setPanier({});
       setSansSauce({});
       setEtape(0);
       fenetre.current?.scrollTo({ top: 0 });
+      if (data.paiement) {
+        // Panier vidé avant de partir : au retour, la commande n'est pas proposée une deuxième fois.
+        try {
+          sessionStorage.removeItem(cle);
+        } catch {
+          /* stockage indisponible */
+        }
+        window.location.href = data.paiement;
+      }
     } catch (err) {
       setEtat({ type: 'erreur', message: err instanceof Error ? err.message : 'Erreur inattendue.' });
     }
@@ -377,7 +419,7 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
           {etat.type === 'ok' ? (
             <div className="cdc-merci">
               <p className="surtitre">{nom}</p>
-              <h2>{arrhes ? 'Commande enregistrée' : 'Merci, c’est noté !'}</h2>
+              <h2 ref={titreMerci} tabIndex={-1}>{arrhes ? 'Commande enregistrée' : 'Merci, c’est noté !'}</h2>
               <p>
                 À retirer le <strong>{formaterDate(etat.date)}</strong>, créneau <strong>{etat.creneau}</strong>
                 <br />
@@ -394,12 +436,18 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
                 Montant estimé : <strong>{etat.total}</strong>
                 {etat.pesee && !etat.total.includes('à la pesée') && ', ajusté à la pesée'}. {mentionPaiement}
               </p>
+              {etat.lienArrhes && (
+                <p>
+                  <a className="bouton bouton--or" href={etat.lienArrhes}>
+                    Régler les arrhes en ligne <span className="fleche" aria-hidden="true">→</span>
+                  </a>
+                </p>
+              )}
               <p>Un empêchement ? Appelez-nous, tout simplement.</p>
             </div>
           ) : (
-            <form className="cc" onSubmit={envoyer} noValidate>
-              <p className="surtitre">{nom}</p>
-              <h2>Ma commande</h2>
+            <form className="cc" onSubmit={envoyer} onChange={() => etat.type === 'erreur' && setEtat({ type: 'saisie' })} noValidate>
+              <h2>Ma commande {nom}</h2>
               <Etapes etapes={ETAPES} courante={etape} surChoix={changerEtape} />
 
               <div hidden={etape !== 0}>
@@ -440,6 +488,24 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
                 <ChoixRetrait dates={dates} date={date} surDate={setDate} regles={regles} creneau={creneau} surCreneau={setCreneau} />
               </fieldset>
 
+              {choixReglement && (
+                <fieldset className="cc-etape" hidden={etape !== 2}>
+                  <legend>Vos arrhes : {formaterPrix(sommeArrhes)}</legend>
+                  <div className="ca">
+                    <label className={`ca-choix${reglement === 'en-ligne' ? ' actif' : ''}`}>
+                      <input type="radio" name="reglement" checked={reglement === 'en-ligne'} onChange={() => setReglement('en-ligne')} />
+                      <strong>Par carte, maintenant</strong>
+                      <span>Votre commande est validée tout de suite.</span>
+                    </label>
+                    <label className={`ca-choix${reglement === 'boutique' ? ' actif' : ''}`}>
+                      <input type="radio" name="reglement" checked={reglement === 'boutique'} onChange={() => setReglement('boutique')} />
+                      <strong>En boutique</strong>
+                      <span>Votre commande est validée à votre passage.</span>
+                    </label>
+                  </div>
+                </fieldset>
+              )}
+
               <fieldset className="cc-etape" hidden={etape !== 2}>
                 <legend>Vos coordonnées</legend>
                 <div className="cc-grille">
@@ -452,12 +518,12 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
                     <input name="telephone" type="tel" autoComplete="tel" required inputMode="tel" placeholder="06 12 34 56 78" />
                   </label>
                   <label className="cc-champ cc-large">
-                    <span>E-mail (pour recevoir un récapitulatif)</span>
-                    <input name="email" type="email" autoComplete="email" />
+                    <span>E-mail{arrhes ? ' *' : ''} (confirmation et rappel)</span>
+                    <input name="email" type="email" autoComplete="email" required={arrhes} maxLength={200} />
                   </label>
                   <label className="cc-champ cc-large">
                     <span>Une précision ?</span>
-                    <textarea name="remarque" rows={3} maxLength={1000} placeholder="Découpe, ficelage…" />
+                    <textarea name="remarque" rows={2} maxLength={1000} placeholder="Découpe, ficelage…" />
                   </label>
                   <label className="cc-piege" aria-hidden="true">
                     Site <input name="site" tabIndex={-1} autoComplete="off" />
@@ -465,36 +531,39 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
                 </div>
               </fieldset>
 
+              <p className="cdc-mention" hidden={etape === 1}>
+                {mentionPaiement}
+                {sommeArrhes > 0 && sommeArrhes < montantArrhes! && ` Pour cette commande : ${formaterPrix(sommeArrhes)} d’arrhes.`}
+                {aLaPesee && ' Les produits au kilo sont ajustés à la pesée.'}
+              </p>
+              <p className="cdc-mention" hidden={etape !== 2}>
+                Vos coordonnées servent uniquement à préparer et suivre votre commande.{' '}
+                <a href="/mentions-legales" target="_blank" rel="noopener">
+                  Conditions de commande et données personnelles
+                </a>
+              </p>
+
               <div className="cdc-total">
-                <p>
-                  Total estimé : <strong>{total}</strong>
-                </p>
-                <p className="cc-mention">
-                  {mentionPaiement}
-                  {aLaPesee && ' Les produits au kilo sont ajustés à la pesée.'}
-                </p>
                 {etat.type === 'erreur' && (
                   <p className="cc-erreur" role="alert" ref={zoneErreur} tabIndex={-1}>
                     {etat.message}
                   </p>
                 )}
                 <div className="cc-navigation">
+                  <p className="cdc-somme">
+                    Total estimé
+                    <strong>{total}</strong>
+                  </p>
                   {etape > 0 && (
                     <button type="button" className="cc-retour cc-retour--clair" onClick={() => changerEtape(etape - 1)}>
                       ← Retour
                     </button>
                   )}
                   <button className="bouton" type="submit" disabled={etat.type === 'envoi'}>
-                    {etat.type === 'envoi' ? 'Envoi…' : etape < 2 ? 'Continuer' : 'Valider ma commande'}
+                    {etat.type === 'envoi' ? 'Envoi…' : etape < 2 ? 'Continuer' : payerEnLigne ? `Valider et payer ${formaterPrix(sommeArrhes)}` : 'Commander et payer en boutique'}
                   </button>
                 </div>
               </div>
-              <p className="cc-rgpd">
-                Vos coordonnées servent uniquement à préparer votre commande.{' '}
-                <a href="/mentions-legales" target="_blank" rel="noopener">
-                  En savoir plus
-                </a>
-              </p>
             </form>
           )}
         </div>

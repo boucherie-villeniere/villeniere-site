@@ -3,8 +3,8 @@
 // réutilise toute la chaîne du click & collect (validation, e-mails, planning).
 // Ce fichier est aussi chargé dans le navigateur : pas d'import de valeurs depuis data.ts.
 
-import { formaterPrix, prixCarte, UNITES_CARTE, type PlatCommandable, type ReglesRetrait } from './commande';
-import { prixKgFarce, type Carte, type ClickCollect, type FarceCarte, type ProduitCarte, type TempsFort } from './data';
+import { formaterPrix, prixCarte, prixKgFarce, UNITES_CARTE, type PlatCommandable, type ReglesRetrait } from './commande';
+import type { Carte, ClickCollect, FarceCarte, ProduitCarte, TempsFort } from './data';
 
 export interface ProduitCommandable extends PlatCommandable {
   /** Texte d'aide : prix au kilo, précision… */
@@ -30,7 +30,7 @@ export const slugifier = (s: string) =>
     .replace(/^-|-$/g, '');
 
 /** Identifiant d'une ligne de la carte (et de sa variante, ex. la farce d'un rôti). */
-export const idProduit = (p: ProduitCarte, variante?: number) => `${slugifier(p.nom)}${variante != null ? `~${variante}` : ''}`;
+export const idProduit = (p: ProduitCarte, variante?: number) => `${p.cle ?? slugifier(p.nom)}${variante != null ? `~${variante}` : ''}`;
 
 const estIntertitre = (p: ProduitCarte) => p.prix == null && !p.detail && !(p.prixVariantes ?? []).some((x) => x != null);
 const arrondi = (n: number) => Math.round(n * 100) / 100;
@@ -44,7 +44,8 @@ export function produitsCommandables(t: TempsFort): ProduitCommandable[] {
     for (const p of r.produits ?? []) {
       if (estIntertitre(p) || p.commandable === false) continue;
       const commun = { jours: [], quantiteMax: p.quantiteMax ?? 10, unite: 'piece', avecSauce: !!p.avecSauce };
-      if (p.accompagnement) {
+      // « Compris avec le plat » seulement sans prix : une sauce affichée à 12,50 € est vendue 12,50 €.
+      if (p.accompagnement && p.prix == null) {
         liste.push({ ...commun, slug: idProduit(p), nom: p.nom, prix: 0, quantiteMax: 1, saisie: 'piece', info: p.detail ?? '', accompagnement: true, avecSauce: false });
         continue;
       }
@@ -114,8 +115,8 @@ export function ligneDepuisSlug(produits: ProduitCommandable[], farces: FarceCar
   if (!p) return null;
   const o: OptionsLigne = {};
   for (const m of morceaux) {
+    if (!/^\d+(\.\d+)?$/.test(m.slice(1))) return null;
     const n = Number(m.slice(1));
-    if (!Number.isFinite(n)) return null;
     if (m[0] === 'p') o.personnes = n;
     else if (m[0] === 'k') o.poids = n;
     else if (m[0] === 'f') o.farce = n;

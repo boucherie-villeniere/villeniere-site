@@ -1,15 +1,23 @@
 ---
-import { pagesVisibles } from '../lib/data';
+import { getTempsFortsCommandables, pagesVisibles } from '../lib/data';
 
 const pages = pagesVisibles();
+interface Lien {
+  href: string;
+  label: string;
+  fort?: boolean;
+  /** Affiché seulement entre les dates du temps fort (script de TempsFortsPopup). */
+  tf?: { slug: string; debut?: string | null; fin?: string | null };
+}
 const liens = [
   { href: '/', label: 'Accueil' },
   pages.laBoucherie && { href: '/la-boucherie', label: 'La boucherie' },
-  { href: '/commander', label: 'Click & collect', fort: true },
+  ...getTempsFortsCommandables().map((t) => ({ href: `/${t.slug}`, label: `Commandes ${t.nom}`, fort: true, tf: t })),
+  pages.clickCollect && { href: '/commander', label: 'Click & collect', fort: true },
   pages.nosProduits && { href: '/nos-viandes', label: 'Nos viandes' },
-  { href: '/infos-pratiques', label: 'Infos pratiques' },
-].filter((l): l is { href: string; label: string; fort?: boolean } => !!l);
-const chemin = Astro.url.pathname.replace(/\/$/, '') || '/';
+  pages.infosPratiques && { href: '/infos-pratiques', label: 'Infos pratiques' },
+].filter((l): l is Lien => !!l);
+const chemin = Astro.url.pathname.replace(/(\/index)?\.html$|\/$/, '') || '/';
 ---
 
 <header class="entete">
@@ -27,7 +35,7 @@ const chemin = Astro.url.pathname.replace(/\/$/, '') || '/';
       <ul>
         {
           liens.map((l) => (
-            <li>
+            <li data-temps-fort={l.tf?.slug} data-debut={l.tf && (l.tf.debut ?? '')} data-fin={l.tf && (l.tf.fin ?? '')} hidden={!!l.tf}>
               <a class:list={[l.fort ? 'bouton bouton--or' : 'lien']} href={l.href} aria-current={chemin === l.href ? 'page' : undefined}>
                 {l.label}
               </a>

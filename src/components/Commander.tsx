@@ -146,7 +146,7 @@ export default function Commander({ produits, regles, mentionPaiement, adresse }
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(commande),
       });
-      const data = await res.json().catch(() => ({}));
+      const data = (await res.json().catch(() => ({}))) as { erreur?: string; totalAffiche?: string; paiement?: string | null; lienArrhes?: string | null };
       if (!res.ok) throw new Error(data.erreur ?? 'La commande n’a pas pu être envoyée.');
       setEtat({
         type: 'ok',

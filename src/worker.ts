@@ -1,25 +1,55 @@
-// Point d'entrée du Worker Cloudflare : le site Astro (fetch) + la tâche
-// planifiée du récapitulatif du matin (scheduled, voir "triggers" dans wrangler.jsonc).
+// Point d'entrée du Worker Cloudflare : le site Astro (fetch) + les tâches
+// planifiées (scheduled, tous les quarts d'heure, voir "triggers" dans wrangler.jsonc) :
+// rappels une heure avant le retrait, récapitulatif de 8 h, relances d'arrhes de 10 h.
 import { handle } from '@astrojs/cloudflare/handler';
 import { ajouterJours, maintenantParis } from './lib/commande';
-import { getClickCollect, getReglages } from './lib/data';
+import { attendArrhes, jourParisDe, limiteArrhesDe } from './lib/arrhes';
+import { envoyerRappel, envoyerRelance } from './lib/courriers';
+import { getClickCollect, getReglages, pagesVisibles } from './lib/data';
 import { envoyerEmail } from './lib/emails';
 import { jourDeRetrait, recapDuJour } from './lib/recap';
-import { commandesEntre, purgerCommandes } from './lib/stockage';
+import { rappelDu, relanceDue } from './lib/echeances';
+import { commandesEntre, commandesSansArrhes, noterRelance, purgerCommandes } from './lib/stockage';
 
 /** Heure (Paris) d'envoi du récapitulatif. */
 const HEURE_RECAP = 8;
+/** Heure (Paris) des relances d'arrhes. */
+const HEURE_RELANCE = 10;
 /** Durée de conservation annoncée dans les mentions légales : trois mois après le retrait. */
 const JOURS_CONSERVATION = 90;
+
+/** Un échec sur une commande n'empêche pas de traiter les suivantes. */
+async function rappeler(env: Env, date: string, now: Date) {
+  for (const c of await commandesEntre(env.DB, date, date)) {
+    if (!c.email || c.rappelEnvoyeLe || c.statut === 'annulee' || c.statut === 'retiree' || attendArrhes(c) || !rappelDu(c, now)) continue;
+    await envoyerRappel(c, env.SITE_URL).catch((e) => console.error('[rappel] échec', c.id, e));
+  }
+}
+
+async function relancer(env: Env, aujourdhui: string) {
+  for (const c of await commandesSansArrhes(env.DB, aujourdhui)) {
+    // Commandes d'avant ce suivi (arrhes non figées) : peut-être déjà réglées sans être cochées, on ne relance qu'à la main.
+    if (!c.email || c.arrhes === null || !attendArrhes(c)) continue;
+    if (!relanceDue({ creeLe: jourParisDe(c.creeLe), derniere: c.relanceLe, limite: limiteArrhesDe(c), aujourdhui })) continue;
+    try {
+      if (await envoyerRelance(c, env.SITE_URL)) await noterRelance(env.DB, c.id, aujourdhui);
+    } catch (e) {
+      console.error('[relance] échec', c.id, e);
+    }
+  }
+}
 
 export default {
   fetch: handle,
 
   async scheduled(controleur, env, ctx) {
-    // Le déclencheur tourne à 6 h et 7 h UTC ; on ne garde que celui qui tombe
-    // à 8 h à Paris (heure d'hiver comme d'été).
-    const { date, heure } = maintenantParis(new Date(controleur.scheduledTime));
-    if (heure !== HEURE_RECAP) return;
+    const now = new Date(controleur.scheduledTime);
+    const { date, heure, minutes } = maintenantParis(now);
+    const debutHeure = minutes % 60 < 15;
+
+    ctx.waitUntil(rappeler(env, date, now).catch((e) => console.error('[rappel] échec', e)));
+    if (heure === HEURE_RELANCE && debutHeure) ctx.waitUntil(relancer(env, date).catch((e) => console.error('[relance] échec', e)));
+    if (heure !== HEURE_RECAP || !debutHeure) return;
 
     // Tous les jours, y compris quand la boutique est fermée.
     ctx.waitUntil(
@@ -34,6 +64,8 @@ export default {
     ctx.waitUntil(
       (async () => {
         const commandes = await commandesEntre(env.DB, date, date);
+        // Click & collect pas encore ouvert : pas d'e-mail « aucune commande » tous les matins.
+        if (commandes.length === 0 && !pagesVisibles().clickCollect) return;
         const { sujet, html } = recapDuJour({ date, commandes, cc, r: getReglages(), origine: env.SITE_URL });
         await envoyerEmail(env.RESEND_API_KEY, { to: cc.emailCommandes, sujet, html, expediteur: env.COMMANDES_EXPEDITEUR });
         console.info(`[récap] ${date} : ${commandes.length} commande(s)`);

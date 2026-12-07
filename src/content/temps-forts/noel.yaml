@@ -21,7 +21,7 @@ texte: >-
   pensez à le préciser lors de votre commande.
 
 
-  Commandez en boutique, par téléphone ou par SMS.
+  Commandez en ligne, en boutique ou par téléphone.
 bouton:
   texte: Voir le menu de Noël
   lien: /noel#carte
@@ -468,9 +468,11 @@ carte:
     retraitAu: 2026-12-31
     montantArrhes: 30
     mentionArrhes: >-
-      Des arrhes de 30 € seront à régler avant le 20 décembre pour valider votre
-      commande. La boutique vous précisera les modalités. Le solde se règle au
-      retrait.
+      Des arrhes de 30 € valident votre commande, au plus tard le 20 décembre et
+      toujours avant le retrait. Le solde se règle au retrait.
     message: >-
       Commandez en ligne directement sur la carte avec le bouton +, puis retirez
       votre commande en boutique.
+    messageClos: >-
+      Les commandes en ligne sont closes. Pour une demande de dernière minute,
+      appelez-nous au 01 41 71 88 02.

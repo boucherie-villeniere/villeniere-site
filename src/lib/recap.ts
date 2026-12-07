@@ -1,6 +1,7 @@
 // E-mail récapitulatif envoyé chaque matin à la boucherie (voir src/worker.ts).
 
 import { formaterDate, jourDeSemaine, libelleTotal, UNITES } from './commande';
+import { attendArrhes } from './arrhes';
 import { bouton, echapper, gabarit } from './emails';
 import type { ClickCollect, Reglages } from './data';
 import { totauxParFarce, totauxParPlat, totauxParSauce, trierParCreneau, type CommandeEnregistree } from './stockage';
@@ -25,12 +26,19 @@ export function recapDuJour({
   r: Reglages;
   origine: string;
 }) {
+  const enAttente = commandes.filter(attendArrhes);
   const actives = trierParCreneau(
-    commandes.filter((c) => c.statut !== 'annulee'),
+    commandes.filter((c) => c.statut !== 'annulee' && !attendArrhes(c)),
     cc.creneaux,
   );
   const jour = formaterDate(date);
   const lienGestion = `${origine}/commandes?jour=${date}`;
+
+  const blocAttente = enAttente.length
+    ? `<p style="margin:0 0 24px;padding:12px 16px;background:#e6e4e1;color:#15181B"><strong>${pluriel(enAttente.length, 'commande')} sans arrhes, non comptée${enAttente.length > 1 ? 's' : ''} ci-dessus :</strong> ${enAttente
+        .map((c) => `${echapper(c.nom)} (${echapper(c.telephone)})`)
+        .join(', ')}</p>`
+    : '';
 
   if (actives.length === 0) {
     return {
@@ -40,7 +48,7 @@ export function recapDuJour({
         r,
         titre: 'Pas de commande aujourd’hui',
         apercu: `Aucune commande click & collect pour ${jour}.`,
-        contenu: `<p style="margin:0 0 20px">Aucune commande click &amp; collect n’est prévue pour <strong>${echapper(jour)}</strong>.</p>${bouton(lienGestion, 'Voir le planning')}`,
+        contenu: `<p style="margin:0 0 20px">Aucune commande click &amp; collect n’est prévue pour <strong>${echapper(jour)}</strong>.</p>${blocAttente}${bouton(lienGestion, 'Voir le planning')}`,
       }),
     };
   }
@@ -99,7 +107,7 @@ export function recapDuJour({
       r,
       titre: `${pluriel(n, 'commande')} aujourd’hui`,
       apercu: totaux.map((t) => `${t.quantite} ${t.nom}`).join(', '),
-      contenu: `<p style="margin:0 0 24px">Voici les commandes click &amp; collect à retirer <strong>${echapper(jour)}</strong>.</p>${blocTotaux}${blocFarces}${blocCreneaux}${bouton(lienGestion, 'Ouvrir le planning')}`,
+      contenu: `<p style="margin:0 0 24px">Voici les commandes click &amp; collect à retirer <strong>${echapper(jour)}</strong>.</p>${blocTotaux}${blocFarces}${blocCreneaux}${blocAttente}${bouton(lienGestion, 'Ouvrir le planning')}`,
     }),
   };
 }

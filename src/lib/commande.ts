@@ -249,6 +249,10 @@ export interface Commande {
   evenement?: string;
   /** Le client veut être prévenu par SMS. */
   sms?: boolean;
+  /** Arrhes : payées tout de suite en ligne, ou plus tard en boutique. */
+  paiement?: 'en-ligne' | 'boutique';
+  /** Identifiant tiré par le navigateur : un deuxième envoi de la même commande ne la crée pas deux fois. */
+  envoi?: string;
 }
 
 export interface LigneValidee {
@@ -277,7 +281,7 @@ export function validerCommande(
   if (!regles.actif) return { ok: false, erreur: 'Les commandes en ligne sont suspendues pour le moment.' };
   if (!c.nom?.trim() || c.nom.length > 120) return { ok: false, erreur: 'Merci d’indiquer votre nom.' };
   if (!telephoneValide(c.telephone ?? '')) return { ok: false, erreur: 'Le numéro de téléphone semble incorrect.' };
-  if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) return { ok: false, erreur: 'L’adresse e-mail semble incorrecte.' };
+  if (c.email && (c.email.length > 200 || !emailValide(c.email))) return { ok: false, erreur: 'L’adresse e-mail semble incorrecte.' };
   if (!c.date || !datesDeRetrait(regles, plats, now).includes(c.date))
     return { ok: false, erreur: 'Cette date de retrait n’est plus disponible, merci d’en choisir une autre.' };
   if (!c.creneau || !creneauxPossibles(regles, plats, c.date, now).includes(c.creneau))
@@ -307,3 +311,22 @@ export function validerCommande(
   if ((c.remarque ?? '').length > 1000) return { ok: false, erreur: 'La remarque est trop longue.' };
   return { ok: true, lignes, total: lignes.reduce((s, l) => s + l.total, 0) };
 }
+
+/** Arrhes réellement demandées : jamais plus que la commande quand son prix est ferme (rien à peser). */
+export function plafonnerArrhes(montant: number, lignes: { aLaPesee?: boolean; total: number }[]) {
+  if (lignes.some((l) => l.aLaPesee)) return montant;
+  return Math.min(montant, Math.round(lignes.reduce((s, l) => s + l.total, 0) * 100) / 100);
+}
+
+/**
+ * Seules les arrhes se paient en ligne, jamais la commande entière : il doit
+ * rester un solde à régler au retrait. Sinon, tout se passe en boutique.
+ */
+export const arrhesPayablesEnLigne = (arrhes: number, lignes: { total: number; sansEstimation?: boolean }[]) =>
+  arrhes >= 0.5 && (lignes.some((l) => l.sansEstimation) || lignes.reduce((s, l) => s + l.total, 0) - arrhes >= 0.01);
+
+export const emailValide = (e: string) => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/.test(e.trim());
+
+/** Farce au prix au kilo (anciennes fiches : prix aux 100 g). */
+export const prixKgFarce = (f: { prixKg?: number | null; prix100g?: number | null }) =>
+  f.prixKg ?? (f.prix100g != null ? Math.round(f.prix100g * 1000) / 100 : null);

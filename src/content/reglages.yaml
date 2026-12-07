@@ -1,14 +1,11 @@
 annonce: >-
-  La carte de Noël est disonible ! - Vous pouvez désormais commander directement
+  La carte de Noël est disponible ! - Vous pouvez désormais commander directement
   sur le site
 adresse: 89 avenue du Président Wilson
 codePostal: '93230'
 ville: Romainville
 telephone: 01 41 71 88 02
 instagram: https://www.instagram.com/villeniere/
-pages:
-  laBoucherie: true
-  nosProduits: false
 horaires:
   - jour: lun
     plages: Fermé
@@ -24,8 +21,3 @@ horaires:
     plages: 9h - 19h30
   - jour: dim
     plages: 9h - 13h
-legal:
-  raisonSociale: À compléter
-  siret: À compléter
-  responsable: À compléter
-  hebergeur: Cloudflare, Inc. — 101 Townsend Street, San Francisco, CA 94107, USA

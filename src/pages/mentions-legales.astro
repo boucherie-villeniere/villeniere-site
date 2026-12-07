@@ -1,42 +1,77 @@
 ---
 import Base from '../layouts/Base.astro';
 import EntetePage from '../components/EntetePage.astro';
-import { getReglages } from '../lib/data';
+import { getMentions, getReglages } from '../lib/data';
 
 const r = getReglages();
+const m = getMentions();
+const adresse = `${r.adresse}, ${r.codePostal} ${r.ville}`;
 ---
 
-<Base title="Mentions légales">
-  <EntetePage titre="Mentions légales" />
+<Base title="Mentions légales" popup={false}>
+  <EntetePage compact titre="Mentions légales et conditions de commande" />
   <section class="section legal">
     <div class="conteneur">
       <h2>Éditeur du site</h2>
       <p>
-        {r.legal.raisonSociale}<br />
-        {r.adresse}, {r.codePostal} {r.ville}<br />
-        SIRET : {r.legal.siret}<br />
+        {m.raisonSociale || 'Boucherie Villenière'}{m.formeJuridique && <>, {m.formeJuridique}</>}<br />
+        Boutique : {adresse}<br />
+        {m.siege && <>Siège social : {m.siege}<br /></>}
+        {m.siret && <>SIRET : {m.siret}<br /></>}
+        {m.rcs && <>Immatriculation : {m.rcs}<br /></>}
+        {m.tva && <>TVA intracommunautaire : {m.tva}<br /></>}
         {r.telephone && <>Téléphone : {r.telephone}<br /></>}
-        Responsable de la publication : {r.legal.responsable}
+        {r.email && <>E-mail : {r.email}<br /></>}
+        {m.responsable && <>Responsable de la publication : {m.responsable}</>}
       </p>
 
-      <h2>Hébergement</h2>
-      <p>{r.legal.hebergeur}</p>
+      {m.hebergeur && <><h2>Hébergement</h2><p>{m.hebergeur}</p></>}
 
-      <h2>Commandes en click &amp; collect</h2>
+      <h2>Commandes et prix</h2>
       <p>
-        Les commandes passées sur ce site sont des réservations : le règlement s’effectue en boutique, au moment du retrait.
-        Les prix des produits vendus au poids sont indicatifs et ajustés à la pesée. S’agissant de denrées périssables, le droit de
-        rétractation ne s’applique pas (article L221-28 du Code de la consommation). Pour modifier ou annuler une commande,
-        contactez-nous par téléphone.
+        Les commandes passées sur ce site sont à retirer en boutique, au jour et au créneau choisis. Les prix sont indiqués en euros,
+        toutes taxes comprises. Pour les produits vendus au poids, le montant affiché est une estimation : le prix exact est calculé à
+        la pesée, au prix au kilo annoncé. Le règlement, ou le solde quand des arrhes ont été versées, se fait en boutique au retrait.
+      </p>
+
+      <h2>Arrhes</h2>
+      <p>
+        Pour certaines commandes, comme celles de Noël, des arrhes sont demandées. Leur montant et la date limite sont indiqués avant la
+        validation. Elles se règlent en boutique ou, quand le site le propose, en ligne par carte. La commande n’est validée qu’à
+        réception des arrhes, qui sont déduites du total au retrait.
+      </p>
+      <p>
+        Si vous annulez une commande validée, les arrhes restent acquises à la boucherie. Si c’est la boucherie qui ne peut pas
+        l’honorer, elle vous en restitue le double (article L214-1 du Code de la consommation).
+      </p>
+
+      <h2>Annulation et rétractation</h2>
+      <p>
+        S’agissant de denrées périssables ou préparées à votre demande, le droit de rétractation de quatorze jours ne s’applique pas
+        (article L221-28 du Code de la consommation). Pour modifier ou annuler une commande, appelez-nous{r.telephone && <> au {r.telephone}</>}.
+      </p>
+
+      <h2>Réclamation et médiation</h2>
+      <p>
+        En cas de problème, contactez-nous d’abord en boutique ou par téléphone.
+        {m.mediateur && <> Si nous ne trouvons pas de solution, vous pouvez saisir gratuitement le médiateur de la consommation : {m.mediateur}.</>}
       </p>
 
       <h2>Données personnelles</h2>
       <p>
-        Les informations saisies lors d’une commande (nom, téléphone, e-mail facultatif) servent uniquement à préparer votre commande
-        et à vous contacter à son sujet. Elles ne sont ni revendues ni utilisées à des fins publicitaires, et sont supprimées au
-        plus tard trois mois après le retrait. Vous pouvez demander à y accéder, les rectifier ou les supprimer en nous contactant.
+        Les informations saisies lors d’une commande (nom, téléphone, e-mail, détail de la commande) servent à la préparer, à suivre les
+        arrhes et à vous contacter à son sujet : récapitulatif, relance si les arrhes manquent, rappel avant le retrait. Elles ne sont
+        ni revendues ni utilisées à des fins publicitaires, et sont supprimées au plus tard trois mois après le retrait.
       </p>
-      <p>Ce site n’utilise pas de cookies publicitaires ni de traceurs de mesure d’audience nécessitant votre consentement.</p>
+      <p>
+        Elles sont traitées pour notre compte par Cloudflare (hébergement), Resend (envoi des e-mails) et, en cas de paiement en ligne,
+        Stripe. Vos données bancaires sont saisies sur la page sécurisée de Stripe et ne passent jamais par ce site ; Stripe et la
+        boucherie conservent la trace du paiement pendant la durée légale.
+      </p>
+      <p>
+        Vous pouvez demander à accéder à vos données, les rectifier ou les supprimer en nous contactant, et adresser une réclamation à la
+        CNIL (cnil.fr). Ce site n’utilise ni cookies publicitaires ni mesure d’audience.
+      </p>
     </div>
   </section>
 </Base>
@@ -46,7 +81,7 @@ const r = getReglages();
     max-width: 760px;
   }
   .legal h2 {
-    font-size: 1.5rem;
-    margin-top: 40px;
+    font-size: 1.4rem;
+    margin-top: 28px;
   }
 </style>

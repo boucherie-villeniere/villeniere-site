@@ -11,12 +11,15 @@ interface Props {
   image?: string;
   /** false : pas de pied de page (page déjà consacrée aux infos pratiques). */
   piedDePage?: boolean;
+  /** false : pas de popup de temps fort (page de paiement). */
+  popup?: boolean;
 }
 
-const { piedDePage = true, title, description = 'Boucherie Villenière à Romainville : viandes d’éleveurs choisis, préparations maison, poulets rôtis et click & collect.', image = '/images/accueil/facade.webp' } = Astro.props;
+const { piedDePage = true, popup = true, title, description = 'Boucherie Villenière à Romainville : viandes d’éleveurs choisis, préparations maison, poulets rôtis et click & collect.', image = '/brand/facade.webp' } = Astro.props;
 const r = getReglages();
 const titreComplet = title === 'Accueil' ? 'Boucherie Villenière — Romainville' : `${title} — Boucherie Villenière`;
-const canonique = new URL(Astro.url.pathname, Astro.site);
+// Au build, les pages s'appellent « noel.html » : l'adresse publique est /noel.
+const canonique = new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, '') || '/', Astro.site);
 
 // Bandeau d'annonce : le message est répété pour remplir les grands écrans,
 // et la piste est dupliquée pour une boucle sans à-coup. Durée proportionnelle
@@ -94,7 +97,7 @@ const schema = {
       <slot />
     </main>
     {piedDePage && <Footer />}
-    <TempsFortsPopup />
+    <TempsFortsPopup popup={popup} />
   </body>
 </html>
 

@@ -2,6 +2,7 @@
 // Passer par import.meta.glob embarque les données dans le build, y compris
 // dans la fonction serveur de commande, qui n'a pas accès au disque en ligne.
 import { parse } from 'yaml';
+import { slugifier } from './evenement';
 import { enMinutes, type Jour, type MemeJour, type ProduitVente } from './commande';
 
 const fichiers = import.meta.glob('/src/content/**/*.yaml', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -26,9 +27,26 @@ export interface Reglages {
   /** Identifiant de la fiche Google (horaires lus sur Google si la clé d'API est configurée). */
   googlePlaceId?: string;
   horaires: { jour: Jour; plages: string }[];
-  /** Pages affichées dans le menu (on peut lancer le site sans certaines). */
-  pages?: { laBoucherie?: boolean; nosProduits?: boolean };
-  legal: { raisonSociale?: string; siret?: string; responsable?: string; hebergeur?: string };
+}
+
+/** Pages affichées (on peut lancer le site sans certaines). */
+export interface Pages {
+  clickCollect?: boolean;
+  infosPratiques?: boolean;
+  laBoucherie?: boolean;
+  nosProduits?: boolean;
+}
+
+export interface Mentions {
+  raisonSociale?: string;
+  formeJuridique?: string;
+  siege?: string;
+  siret?: string;
+  rcs?: string;
+  tva?: string;
+  responsable?: string;
+  mediateur?: string;
+  hebergeur?: string;
 }
 
 export interface Bloc {
@@ -144,15 +162,22 @@ export interface Plat {
 
 export const getReglages = () => lire<Reglages>('reglages');
 /** Pages facultatives : affichées sauf si la case est décochée dans l'admin. */
-export const pagesVisibles = (r: Reglages = getReglages()) => ({
-  laBoucherie: r.pages?.laBoucherie !== false,
-  nosProduits: r.pages?.nosProduits !== false,
-});
+export const pagesVisibles = () => {
+  const p = lire<Pages | null>('pages') ?? {};
+  return {
+    clickCollect: p.clickCollect !== false,
+    infosPratiques: p.infosPratiques !== false,
+    laBoucherie: p.laBoucherie !== false,
+    nosProduits: p.nosProduits !== false,
+  };
+};
+export const getMentions = () => lire<Mentions | null>('mentions') ?? {};
 export const getAccueil = () => lire<Accueil>('accueil');
 export const getBoucherie = () => lire<Boucherie>('boucherie');
 export const getProduits = () => lire<Produits>('produits');
 export const getClickCollect = () => {
-  const c = lire<ClickCollect>('click-collect');
+  // Les e-mails ont leur propre écran dans l'admin, mais servent aux mêmes endroits.
+  const c = { ...lire<ClickCollect>('click-collect'), ...lire<Partial<ClickCollect>>('emails') } as ClickCollect;
   return {
     ...c,
     creneaux: c.creneaux ?? [],
@@ -192,6 +217,8 @@ export interface TempsFort {
 
 export interface ProduitCarte {
   nom: string;
+  /** Identifiant unique dans la carte, même si deux produits portent le même nom. */
+  cle?: string;
   detail?: string;
   prix?: number | null;
   unite?: 'kg' | 'piece' | 'la-piece' | 'pers';
@@ -214,8 +241,6 @@ export interface ProduitCarte {
 }
 
 /** Prix au kilo d'une farce (accepte l'ancien prix aux 100 g). */
-export const prixKgFarce = (f: { prixKg?: number | null; prix100g?: number | null }) =>
-  f.prixKg ?? (f.prix100g != null ? Math.round(f.prix100g * 1000) / 100 : null);
 
 export interface FarceCarte {
   nom: string;
@@ -247,16 +272,40 @@ export interface Carte {
   farces?: FarceCarte[];
   /** Quantité de farce par volaille, en grammes. */
   farceGrammes?: number | null;
-  commande?: { actif?: boolean; dateLimite?: string | null; retraitDu?: string | null; retraitAu?: string | null; message?: string; mentionArrhes?: string; montantArrhes?: number | null; modalitesArrhes?: string };
+  commande?: { actif?: boolean; dateLimite?: string | null; retraitDu?: string | null; retraitAu?: string | null; message?: string; messageClos?: string; mentionArrhes?: string; montantArrhes?: number | null; modalitesArrhes?: string };
 }
 
-export { prixCarte, UNITES_CARTE } from './commande';
+export { prixCarte, prixKgFarce, UNITES_CARTE } from './commande';
 
 /** Temps forts activés (les dates sont vérifiées dans le navigateur, voir TempsForts.astro). */
+/** Écarte les lignes sans nom (saisie en cours dans l'admin) et distingue les produits de même nom. */
+function nettoyerCarte(carte?: Carte): Carte | undefined {
+  if (!carte) return undefined;
+  const vus = new Map<string, number>();
+  return {
+    ...carte,
+    farces: (carte.farces ?? []).filter((f) => f?.nom?.trim()),
+    rubriques: (carte.rubriques ?? []).map((r) => ({
+      ...r,
+      produits: (r.produits ?? [])
+        .filter((p) => p?.nom?.trim())
+        .map((p) => {
+          const base = slugifier(p.nom);
+          const n = (vus.get(base) ?? 0) + 1;
+          vus.set(base, n);
+          return { ...p, cle: n > 1 ? `${base}-n${n}` : base };
+        }),
+    })),
+  };
+}
+
 export const getTempsForts = () =>
   collection<TempsFort>('temps-forts')
     .filter((t) => t.actif !== false)
-    .map((t) => ({ ...t, affichage: t.affichage ?? 'les-deux', decor: t.decor ?? 'etoiles' }));
+    .map((t) => ({ ...t, affichage: t.affichage ?? 'les-deux', decor: t.decor ?? 'etoiles', carte: nettoyerCarte(t.carte) }));
+
+/** Temps forts dont la carte se commande en ligne : liens du menu, de l'accueil et du pied de page. */
+export const getTempsFortsCommandables = () => getTempsForts().filter((t) => t.carte?.commande?.actif && (t.carte.rubriques ?? []).length > 0);
 
 /** Lien du bouton d'un temps fort : celui saisi, sinon sa propre page. */
 export const lienTempsFort = (t: TempsFort) => t.bouton?.lien?.trim() || `/${t.slug}`;

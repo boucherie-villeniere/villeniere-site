@@ -1,23 +1,26 @@
 ---
-// Suivi d'une commande à arrhes dans le planning : arrhes reçues, saisie dans
-// la caisse (Apitic), et SMS prêt à envoyer depuis le téléphone de la boutique.
-import { formaterDate } from '../lib/commande';
-import type { TempsFort } from '../lib/data';
+// Suivi d'une commande à arrhes dans le planning : arrhes reçues (en boutique ou
+// en ligne), relances, saisie dans la caisse (Apitic), SMS prêt à envoyer.
+import { limiteArrhesDe, montantArrhes, peutPayerEnLigne, tempsFortDe } from '../lib/arrhes';
+import { formaterDate, formaterPrix, maintenantParis } from '../lib/commande';
+import { lienPaiement } from '../lib/courriers';
 import type { CommandeEnregistree } from '../lib/stockage';
 
 interface Props {
   commande: CommandeEnregistree;
-  temps: TempsFort;
   /** Adresse de retour après l'action. */
   retour: string;
 }
-const { commande: c, temps, retour } = Astro.props;
-const reglages = temps.carte?.commande;
-const montant = reglages?.montantArrhes;
-const limite = reglages?.dateLimite;
+const { commande: c, retour } = Astro.props;
+const reglages = tempsFortDe(c)?.carte?.commande;
+const montant = montantArrhes(c);
+const limite = limiteArrhesDe(c);
+const enRetard = !c.arrhesRecues && maintenantParis().date > limite;
+const lien = peutPayerEnLigne(c) ? lienPaiement(new URL(Astro.request.url).origin, c.id) : '';
 const texteSms = [
   `Bonjour ${c.nom}, c’est la boucherie Villenière.`,
-  `Pour valider votre commande ${temps.nom} (retrait le ${formaterDate(c.date)}, ${c.creneau}), merci de régler ${montant ? `${montant} € d’arrhes` : 'les arrhes'}${limite ? ` avant le ${formaterDate(limite)}` : ''}.`,
+  `Pour valider votre commande ${c.evenement} (retrait le ${formaterDate(c.date)}, ${c.creneau}), merci de régler ${montant ? `${formaterPrix(montant)} d’arrhes` : 'les arrhes'}${enRetard ? '' : ` avant le ${formaterDate(limite)} au soir`}.`,
+  lien ? `En boutique, ou en ligne : ${lien}` : '',
   reglages?.modalitesArrhes?.trim(),
 ]
   .filter(Boolean)
@@ -25,21 +28,40 @@ const texteSms = [
 const lienSms = `sms:${c.telephone.replace(/\s/g, '')}?&body=${encodeURIComponent(texteSms)}`;
 ---
 
-<div class:list={['suivi', { 'suivi--recu': c.arrhesRecues }]}>
+<div class:list={['suivi', { 'suivi--recu': c.arrhesRecues, 'suivi--retard': enRetard }]}>
   <p class="suivi-etat">
-    {c.arrhesRecues ? 'Arrhes reçues' : 'Arrhes à recevoir'}
-    {montant && <> · {montant} €</>}
+    {c.arrhesRecues ? (c.payeEnLigne ? 'Arrhes payées en ligne' : 'Arrhes reçues') : enRetard ? 'Arrhes en retard' : 'Arrhes à recevoir'}
+    {(c.payeEnLigne ?? montant) && <> · {formaterPrix((c.payeEnLigne ?? montant)!)}</>}
+    {!c.arrhesRecues && !enRetard && <> · avant le {formaterDate(limite)} au soir</>}
   </p>
+  {
+    !c.arrhesRecues && (
+      <p class="suivi-relance">
+        {!c.email
+          ? 'Pas d’e-mail : à relancer par téléphone ou SMS.'
+          : c.relanceLe
+            ? `Relancé ${c.relances} fois par e-mail, la dernière le ${formaterDate(c.relanceLe)}.`
+            : c.arrhes === null
+              ? 'Commande passée avant les relances automatiques : à relancer à la main.'
+              : 'Relances automatiques par e-mail.'}
+      </p>
+    )
+  }
   <form method="post" class="suivi-actions">
     <input type="hidden" name="action" value="suivi" />
     <input type="hidden" name="id" value={c.id} />
     <input type="hidden" name="retour" value={retour} />
-    <button type="submit" name="suivi" value={c.arrhesRecues ? 'arrhes:0' : 'arrhes:1'} class:list={['suivi-bouton', { 'suivi-bouton--fort': !c.arrhesRecues }]}>
-      {c.arrhesRecues ? 'Annuler la réception' : 'Marquer reçues'}
-    </button>
+    {
+      !c.payeEnLigne && (
+        <button type="submit" name="suivi" value={c.arrhesRecues ? 'arrhes:0' : 'arrhes:1'} class:list={['suivi-bouton', { 'suivi-bouton--fort': !c.arrhesRecues }]}>
+          {c.arrhesRecues ? 'Annuler la réception' : 'Arrhes reçues en boutique'}
+        </button>
+      )
+    }
     <button type="submit" name="suivi" value={c.apitic ? 'apitic:0' : 'apitic:1'} class:list={['suivi-bouton', { 'suivi-bouton--coche': c.apitic }]} aria-pressed={c.apitic ? 'true' : 'false'}>
       {c.apitic ? '✓ Saisie dans Apitic' : 'Saisie dans Apitic ?'}
     </button>
+    {!c.arrhesRecues && c.email && <button type="submit" name="suivi" value="relance:1" class="suivi-bouton">Relancer par e-mail</button>}
     {!c.arrhesRecues && <a class="suivi-bouton" href={lienSms}>Préparer le SMS</a>}
   </form>
 </div>
@@ -53,6 +75,14 @@ const lienSms = `sms:${c.telephone.replace(/\s/g, '')}?&body=${encodeURIComponen
   }
   .suivi--recu {
     background: #dcebd9;
+  }
+  .suivi--retard {
+    background: #f3dcd8;
+  }
+  .suivi-relance {
+    margin: -4px 0 8px;
+    font-size: 0.82rem;
+    color: var(--gris);
   }
   .suivi-etat {
     margin: 0 0 8px;

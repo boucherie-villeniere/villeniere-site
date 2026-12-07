@@ -5,7 +5,10 @@ import keystatic from '@keystatic/astro';
 import cloudflare from '@astrojs/cloudflare';
 
 export default defineConfig({
-  site: 'https://www.boucherie-villeniere.fr',
+  // Adresse publique : QR code du menu, aperçus de partage, référencement.
+  // À remplacer par https://www.boucherie-villeniere.fr quand le domaine sera branché,
+  // en même temps que SITE_URL dans wrangler.jsonc.
+  site: 'https://villeniere.christelle.workers.dev',
   // Pages statiques par défaut ; seules l'API de commande et l'admin Keystatic tournent côté serveur.
   output: 'static',
   adapter: cloudflare(),

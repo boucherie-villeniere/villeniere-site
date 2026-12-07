@@ -1,0 +1,153 @@
+---
+// Page d'une commande pour le client : régler ses arrhes en ligne, ou vérifier
+// qu'elles sont bien reçues. L'adresse contient l'identifiant aléatoire de la
+// commande : elle n'est donnée qu'au client (e-mail, SMS, fin de commande).
+import { env } from 'cloudflare:workers';
+import Base from '../../layouts/Base.astro';
+import { limiteArrhesDe, montantArrhes, peutPayerEnLigne } from '../../lib/arrhes';
+import { formaterDate, formaterPrix, libelleTotal } from '../../lib/commande';
+import { getReglages } from '../../lib/data';
+import { confirmerPaiement, ouvrirPaiement } from '../../lib/paiements';
+import { commandeParId } from '../../lib/stockage';
+import { lireSession, stripeActif } from '../../lib/stripe';
+
+export const prerender = false;
+
+const id = Astro.params.id ?? '';
+const url = new URL(Astro.request.url);
+const r = getReglages();
+const valide = /^[0-9a-f-]{36}$/.test(id);
+let erreur = '';
+
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+Astro.response.headers.set('Referrer-Policy', 'same-origin');
+
+let c = valide ? await commandeParId(env.DB, id) : null;
+
+// Retour de Stripe : on vérifie le paiement auprès de Stripe, jamais d'après l'adresse.
+const session = url.searchParams.get('session');
+if (c && session && session === c.sessionStripe && stripeActif() && !c.paiementRef) {
+  let ouverte = false;
+  try {
+    const s = await lireSession(session);
+    ouverte = s.status !== 'complete';
+    if (s.metadata?.commande === id) {
+      await confirmerPaiement(s, url.origin);
+      c = await commandeParId(env.DB, id);
+    }
+  } catch (e) {
+    console.error('[paiement] vérification impossible', e);
+  }
+  if (c && !c.arrhesRecues && !ouverte) erreur = 'Votre paiement est en cours de vérification. Vous recevrez un e-mail dès qu’il sera confirmé : ne payez pas une deuxième fois.';
+}
+
+if (c && Astro.request.method === 'POST' && peutPayerEnLigne(c)) {
+  try {
+    return Astro.redirect((await ouvrirPaiement(c, url.origin)) ?? url.pathname, 303);
+  } catch (e) {
+    console.error('[paiement] ouverture impossible', e);
+    erreur = 'Le paiement en ligne ne répond pas. Réessayez dans un instant, ou réglez vos arrhes en boutique.';
+  }
+}
+
+if (!c) Astro.response.status = 404;
+const montant = c && montantArrhes(c);
+const payable = !!c && peutPayerEnLigne(c);
+const titre = !c ? 'Commande introuvable' : c.statut === 'annulee' ? 'Commande annulée' : c.arrhesRecues ? 'Votre commande est validée' : c.statut === 'a-preparer' && montant ? 'Régler vos arrhes' : 'Votre commande';
+---
+
+<Base title={titre} popup={false}>
+  <section class="section pa">
+    <div class="conteneur">
+      <p class="surtitre">{c?.evenement ?? 'Votre commande'}</p>
+      <h1>{titre}</h1>
+      {erreur && <p class="pa-erreur" role="alert">{erreur}</p>}
+      {
+        !c ? (
+          <p>Ce lien n’est plus valable. {r.telephone && <>Une question ? Appelez-nous au <a href={`tel:${r.telephone.replace(/\s/g, '')}`}>{r.telephone}</a>.</>}</p>
+        ) : c.statut === 'annulee' ? (
+          <p>Cette commande a été annulée. {r.telephone && <>Une question ? Appelez-nous au <a href={`tel:${r.telephone.replace(/\s/g, '')}`}>{r.telephone}</a>.</>}</p>
+        ) : (
+          <>
+            {c.arrhesRecues ? (
+              <p class="pa-recu">
+                Arrhes reçues{(c.payeEnLigne ?? montant) && <> : <strong>{formaterPrix((c.payeEnLigne ?? montant)!)}</strong></>}. Elles seront déduites du total au retrait.
+              </p>
+            ) : (
+              montant && c.statut === 'a-preparer' && (
+                <p>
+                  <strong>{formaterPrix(montant)} d’arrhes</strong> valident votre commande, au plus tard le {formaterDate(limiteArrhesDe(c))}{payable ? '. Le solde se règle au retrait.' : ', à régler en boutique.'}
+                </p>
+              )
+            )}
+            {payable && (
+              <form method="post">
+                <button class="bouton bouton--or" type="submit">Payer {formaterPrix(montant!)} par carte</button>
+                <p class="pa-note">Paiement sécurisé par Stripe. Vous pouvez aussi régler en boutique.</p>
+              </form>
+            )}
+            <div class="pa-recap">
+              <p>
+                Retrait le <strong>{formaterDate(c.date)}</strong>, {c.creneau}
+                <br />
+                {r.adresse}, {r.codePostal} {r.ville}
+              </p>
+              <ul>
+                {c.lignes.map((l) => (
+                  <li>
+                    <strong>{l.quantite} ×</strong> {l.nom}
+                  </li>
+                ))}
+              </ul>
+              <p>Total estimé : <strong>{libelleTotal(c.lignes)}</strong></p>
+            </div>
+          </>
+        )
+      }
+    </div>
+  </section>
+</Base>
+
+<style>
+  .pa .conteneur {
+    max-width: 620px;
+  }
+  .pa h1 {
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+  }
+  .pa-recu {
+    padding: 14px 18px;
+    background: #dcebd9;
+    color: #24542a;
+  }
+  .pa-erreur {
+    padding: 12px 16px;
+    background: #fbeaea;
+    border-left: 3px solid #a3302a;
+    color: #7a1f1a;
+  }
+  .pa-note {
+    margin: 10px 0 0;
+    font-size: 0.88rem;
+    color: var(--gris);
+  }
+  .pa-recap {
+    margin-top: 24px;
+    padding: 18px 20px;
+    background: var(--blanc);
+    border-top: 3px solid var(--or);
+  }
+  .pa-recap p:last-child {
+    margin: 0;
+  }
+  .pa-recap ul {
+    list-style: none;
+    margin: 0 0 1em;
+    padding: 0;
+  }
+  .pa-recap li {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--ligne);
+  }
+</style>

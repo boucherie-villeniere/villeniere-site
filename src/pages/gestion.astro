@@ -1,0 +1,141 @@
+---
+// Espace boutique : une porte d'entrée par tâche vers le planning et les bons
+// écrans de l'admin. La page ne contient que des liens ; chaque outil demande sa connexion.
+import '../styles/global.css';
+import { getTempsFortsCommandables } from '../lib/data';
+
+const racine = import.meta.env.PUBLIC_KEYSTATIC_GITHUB_REPO ? '/keystatic/branch/main' : '/keystatic';
+const ecran = (cle: string) => `${racine}/singleton/${cle}`;
+
+interface Lien {
+  href: string;
+  titre: string;
+  texte: string;
+  fort?: boolean;
+}
+const groupes: { titre: string; liens: Lien[] }[] = [
+  {
+    titre: 'Les commandes',
+    liens: [
+      { href: '/commandes', titre: 'Voir les commandes', texte: 'Planning, quantités à préparer, commandes prêtes', fort: true },
+      { href: '/commandes?vue=arrhes', titre: 'Arrhes à recevoir', texte: 'Noter un règlement en boutique, relancer un client' },
+    ],
+  },
+  ...getTempsFortsCommandables().map((t) => ({
+    titre: t.nom,
+    liens: [
+      { href: `${racine}/collection/tempsForts/item/${t.slug}`, titre: 'Modifier un prix, un produit, une date', texte: 'La carte, les arrhes, les messages' },
+      { href: `/commandes/menu/${t.slug}`, titre: 'Imprimer le menu', texte: 'Version A5, avec le QR code' },
+      { href: `/${t.slug}`, titre: 'Voir la page', texte: 'Comme un client' },
+    ],
+  })),
+  {
+    titre: 'La boutique',
+    liens: [
+      { href: ecran('reglages'), titre: 'Changer le bandeau ou les horaires', texte: 'Message qui défile, horaires, téléphone' },
+      { href: ecran('clickCollect'), titre: 'Fermer un jour, changer les créneaux', texte: 'Jours et horaires de retrait, pause des commandes' },
+      { href: ecran('accueil'), titre: 'Modifier l’accueil', texte: 'Textes et photos' },
+    ],
+  },
+  {
+    titre: 'Plus rarement',
+    liens: [
+      { href: ecran('pages'), titre: 'Mettre une page en ligne', texte: 'Click & collect, infos pratiques, viandes…' },
+      { href: ecran('emails'), titre: 'Régler les e-mails', texte: 'Adresse de la boutique, textes envoyés' },
+      { href: ecran('mentions'), titre: 'Compléter les mentions légales', texte: 'SIRET, médiateur…' },
+    ],
+  },
+];
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Espace boutique — Villenière</title>
+  </head>
+  <body>
+    <main>
+      <img src="/brand/logo.svg" alt="Villenière" width="170" />
+      <h1>Que voulez-vous faire ?</h1>
+      {
+        groupes.map((g) => (
+          <section>
+            <h2>{g.titre}</h2>
+            <ul>
+              {g.liens.map((l) => (
+                <li>
+                  <a href={l.href} class:list={[{ fort: l.fort }]}>
+                    <strong>{l.titre}</strong>
+                    <span>{l.texte}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+      <p class="note">Après un enregistrement dans l’admin, le site se met à jour en 1 à 2 minutes.</p>
+    </main>
+  </body>
+</html>
+
+<style>
+  main {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 24px 18px 40px;
+  }
+  h1 {
+    margin: 14px 0 0;
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+  }
+  h2 {
+    margin: 22px 0 8px;
+    font-size: 1.2rem;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 10px;
+  }
+  a {
+    display: grid;
+    gap: 2px;
+    height: 100%;
+    align-content: start;
+    padding: 14px 16px;
+    border: 1px solid var(--ligne);
+    border-radius: 6px;
+    background: var(--blanc);
+    color: var(--anthracite);
+    text-decoration: none;
+  }
+  a:hover,
+  a:focus-visible {
+    border-color: var(--or);
+  }
+  a span {
+    font-size: 0.9rem;
+    line-height: 1.4;
+    color: var(--gris);
+  }
+  .fort {
+    background: var(--or);
+    border-color: var(--or);
+  }
+  .fort span {
+    color: var(--anthracite);
+  }
+  .note {
+    margin-top: 24px;
+    font-size: 0.9rem;
+    color: var(--gris);
+  }
+</style>
