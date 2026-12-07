@@ -19,7 +19,7 @@ creneaux:
   - 17h – 18h
   - 18h – 19h
 creneauxParJour: []
-heureLimite: 18
+heureLimite: 23
 joursAvance: 30
 fermetures:
   - 2026-12-25
