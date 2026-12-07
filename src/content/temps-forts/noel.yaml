@@ -373,18 +373,18 @@ carte:
           unite: kg
           prixVariantes: []
           commandable: true
-          saisie: personnes
+          saisie: piece
           poids: 0.15
           farce: false
           accompagnement: false
           avecSauce: false
           allergenes: []
         - nom: Boudin blanc aux morilles maison
-          prix: 31.5
+          prix: 33
           unite: kg
           prixVariantes: []
           commandable: true
-          saisie: personnes
+          saisie: piece
           poids: 0.15
           farce: false
           accompagnement: false
@@ -405,8 +405,8 @@ carte:
           unite: kg
           prixVariantes: []
           commandable: true
-          saisie: personnes
-          poids: 0.1
+          saisie: piece
+          poids: 0.15
           farce: false
           accompagnement: false
           avecSauce: false
@@ -419,8 +419,8 @@ carte:
           unite: kg
           prixVariantes: []
           commandable: true
-          saisie: personnes
-          poids: 0.1
+          saisie: piece
+          poids: 0.15
           farce: false
           accompagnement: false
           avecSauce: false
@@ -429,7 +429,8 @@ carte:
           unite: kg
           prixVariantes: []
           commandable: true
-          saisie: poids
+          saisie: personnes
+          poids: .nan
           farce: false
           accompagnement: false
           avecSauce: false
@@ -440,7 +441,7 @@ carte:
           prixVariantes: []
           commandable: true
           saisie: personnes
-          poids: 0.25
+          poids: 0.2
           farce: false
           accompagnement: false
           avecSauce: false
@@ -451,7 +452,7 @@ carte:
           unite: la-piece
           prixVariantes: []
           commandable: true
-          saisie: poids
+          saisie: piece
           farce: false
           accompagnement: true
           avecSauce: false
