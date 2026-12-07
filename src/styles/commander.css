@@ -642,3 +642,10 @@
 .cdc-personnes {
   justify-content: flex-start;
 }
+.cdc-commentaire {
+  margin: 0 0 14px;
+  padding: 12px 14px 14px;
+  border-left: 3px solid var(--or);
+  background: var(--blanc);
+  line-height: 1.4;
+}

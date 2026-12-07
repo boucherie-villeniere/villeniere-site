@@ -112,7 +112,7 @@ export const POST: APIRoute = async ({ request }) => {
         c.email ? `<br><a href="mailto:${echapper(c.email)}" style="color:#15181B">${echapper(c.email)}</a>` : ''
       }</p>
       ${tableauLignes(lignes, total, auPoids ? '* au poids : montant estimé, ajusté à la pesée' : '')}
-      ${c.remarque ? `<p style="margin:0 0 24px;padding:12px 16px;background:#faf7f1"><strong>Remarque :</strong><br>${echapper(c.remarque).replace(/\n/g, '<br>')}</p>` : ''}
+      ${c.remarque ? `<p style="margin:0 0 24px;padding:12px 16px;background:#faf7f1;border-left:3px solid #c2a063"><strong>Commentaire du client :</strong><br>${echapper(c.remarque).replace(/\n/g, '<br>')}</p>` : ''}
       ${arrhes ? `<p style="margin:0 0 24px"><strong style="color:#15181B">En attente des arrhes${montant ? ` (${formaterPrix(montant)})` : ''}.</strong> ${c.paiement === 'en-ligne' ? 'Le client a choisi de payer en ligne : vous serez prévenus dès réception.' : 'Le client a choisi de régler en boutique.'} La commande reste grisée dans le planning en attendant.</p>` : ''}
       ${urgent ? '<p style="margin:0 0 24px;padding:12px 16px;background:#f3dcd8;color:#15181B"><strong>Retrait très proche : aucune relance n’a le temps de partir. Appelez le client si les arrhes n’arrivent pas.</strong></p>' : ''}
       ${enregistree ? bouton(`${origine}/commandes?jour=${c.date}`, 'Voir le planning') : ''}`,

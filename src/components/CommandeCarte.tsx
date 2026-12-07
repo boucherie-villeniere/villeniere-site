@@ -410,7 +410,7 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
                     <>
                       Estimation : <strong>≈ {formaterPrix(apercuChoix.prix)}</strong>
                       {enChoix.saisie === 'personnes' && enChoix.poids ? ` pour environ ${formaterPoids(enChoix.poids * personnes)}` : ''}, ajustée à la pesée.
-                      {enChoix.saisie === 'personnes' && ' Gros ou petits appétits ? Précisez-le à la dernière étape.'}
+                      {enChoix.saisie === 'personnes' && ' Gros ou petits appétits ? Précisez-le dans votre panier.'}
                     </>
                   )}
                 </p>
@@ -498,6 +498,10 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
                   ))}
                 </ul>
               )}
+                <label className="cc-champ cdc-commentaire" hidden={lignes.length === 0}>
+                  <span>Merci d’ajouter vos commentaires ou nous indiquer si vous avez des allergies ou intolérances alimentaires.</span>
+                  <textarea name="remarque" rows={2} maxLength={1000} placeholder="Allergies, découpe, gros appétits…" />
+                </label>
               </div>
 
               <fieldset className="cc-etape" hidden={etape !== 1}>
@@ -537,10 +541,6 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
                   <label className="cc-champ cc-large">
                     <span>E-mail{arrhes ? ' *' : ''} (confirmation et rappel)</span>
                     <input name="email" type="email" autoComplete="email" required={arrhes} maxLength={200} />
-                  </label>
-                  <label className="cc-champ cc-large">
-                    <span>Une précision ?</span>
-                    <textarea name="remarque" rows={2} maxLength={1000} placeholder="Découpe, ficelage…" />
                   </label>
                   <label className="cc-piege" aria-hidden="true">
                     Site <input name="site" tabIndex={-1} autoComplete="off" />

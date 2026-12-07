@@ -358,7 +358,7 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
                         <span>Total estimé</span> <strong>{libelleTotal(c.lignes)}</strong>
                       </p>
                       {c.lignes.some((l) => l.aLaPesee) && <p class="pesee">* au poids : montant estimé, à ajuster à la pesée</p>}
-                      {c.remarque && <p class="remarque">« {c.remarque} »</p>}
+                      {c.remarque && <p class="remarque"><strong>Commentaire du client :</strong> {c.remarque}</p>}
                       {demandeArrhes(c) && c.statut !== 'annulee' && <SuiviArrhes commande={c} retour={`?jour=${jour}#${c.id}`} />}
                       {c.statut === 'annulee' && c.payeEnLigne && (
                         <p class="pesee">Arrhes payées en ligne ({formaterPrix(c.payeEnLigne)}) : remboursement éventuel dans Stripe, référence {c.paiementRef}.</p>
@@ -1060,10 +1060,11 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
   .remarque {
     margin: 8px 0 0;
     padding: 8px 10px;
+    border-left: 3px solid var(--or);
     background: var(--papier);
-    color: var(--or-fonce);
-    font-size: 0.92rem;
-    font-style: italic;
+    color: var(--anthracite);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
   }
   .actions {
     display: flex;
