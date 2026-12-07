@@ -83,7 +83,14 @@ const ILLUSTRATIONS: Record<string, string> = {
                   {allergenes(p) && <span class="cm-detail cm-detail--dessous">Allergènes : {allergenes(p)}</span>}
                 </span>
                 {colonnes.map((c, i) =>
-                  p.prixVariantes?.[i] == null ? (
+                  mode === 'web' && !(commandable(p) && p.prixVariantes?.[i] != null) ? (
+                    <span class="cm-cellule">
+                      <span class="cm-variante-nom">{c}</span>
+                      <span class="cm-prix">
+                        {p.prixVariantes?.[i] == null ? '—' : <>{prixCarte(p.prixVariantes[i]!)}<small> €</small></>}
+                      </span>
+                    </span>
+                  ) : p.prixVariantes?.[i] == null ? (
                     <span class="cm-prix">—</span>
                   ) : commandable(p) ? (
                     <span class="cm-cellule">
@@ -110,8 +117,8 @@ const ILLUSTRATIONS: Record<string, string> = {
             ) : (
               <div class:list={['cm-bloc', 'cm-ligne', 'cm-produit', { 'cm-produit--commandable': avecBouton(p) }]}>
                 <span class="cm-nom">
-                  {p.nom}
-                  {p.detail && !detailLong(p.detail) && <span class="cm-detail"> | {p.detail}</span>}
+                  <span class="cm-nom-texte">{p.nom}</span>
+                  {p.detail && !detailLong(p.detail) && <span class="cm-detail"><span class="cm-barre"> | </span>{p.detail}</span>}
                 </span>
                 <span class="cm-points" aria-hidden="true" />
                 <span class="cm-prix">
@@ -133,7 +140,7 @@ const ILLUSTRATIONS: Record<string, string> = {
                   </span>
                 )}
                 {p.detail && detailLong(p.detail) && <span class="cm-detail cm-detail--dessous">{p.detail}</span>}
-                {allergenes(p) && <span class="cm-detail cm-detail--dessous">Allergènes : {allergenes(p)}</span>}
+                {allergenes(p) && <span class="cm-detail cm-detail--dessous cm-allergenes">Allergènes : {allergenes(p)}</span>}
               </div>
             ),
           )}
@@ -186,6 +193,12 @@ const ILLUSTRATIONS: Record<string, string> = {
       const o = onglets[i];
       if (o) nav.scrollLeft += o.getBoundingClientRect().left + o.offsetWidth / 2 - nav.getBoundingClientRect().left - nav.clientWidth / 2;
     };
+    // La barre se colle sous l'en-tête, dont la hauteur varie (bandeau d'annonce, logo réduit au défilement).
+    const entete = document.querySelector<HTMLElement>('.haut-de-page');
+    const hauteurEntete = () => entete?.offsetHeight ?? 0;
+    const caler = () => carte.style.setProperty('--entete', `${hauteurEntete()}px`);
+    caler();
+    if (entete) new ResizeObserver(caler).observe(entete);
     nav.hidden = false;
     carte.setAttribute('data-onglets', '');
     afficher(0);
@@ -193,7 +206,8 @@ const ILLUSTRATIONS: Record<string, string> = {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-onglet]');
       if (!b) return;
       afficher(Number(b.dataset.onglet));
-      if (b.classList.contains('cm-suivante') || nav.getBoundingClientRect().top < 0) nav.scrollIntoView({ block: 'start', behavior: 'instant' });
+      // La barre est collante : c'est la carte qui dit si l'on a défilé. La nouvelle rubrique se lit depuis son titre.
+      if (b.classList.contains('cm-suivante') || carte.getBoundingClientRect().top < hauteurEntete()) carte.scrollIntoView({ block: 'start', behavior: 'instant' });
     });
   });
 </script>
@@ -204,7 +218,7 @@ const ILLUSTRATIONS: Record<string, string> = {
   }
   .cm-onglets {
     position: sticky;
-    top: 68px;
+    top: calc(var(--entete, 64px) + 6px);
     z-index: 4;
     display: flex;
     gap: 6px;
@@ -212,7 +226,6 @@ const ILLUSTRATIONS: Record<string, string> = {
     padding: 8px;
     overflow-x: auto;
     scrollbar-width: none;
-    scroll-margin-top: 80px;
     border-radius: 999px;
     background: var(--anthracite);
   }
@@ -270,6 +283,7 @@ const ILLUSTRATIONS: Record<string, string> = {
     background: var(--or);
   }
   .carte-menu {
+    scroll-margin-top: calc(var(--entete, 64px) + 6px);
     --cm-or: var(--or-fonce);
     color: var(--anthracite);
   }
@@ -603,57 +617,209 @@ const ILLUSTRATIONS: Record<string, string> = {
   .cm-variante-nom {
     display: none;
   }
-  @media (max-width: 560px) {
-    .carte-menu--web .cm-variantes,
-    .carte-menu--web .cm-entetes {
-      grid-template-columns: 1fr repeat(var(--n), 3.9em);
-      font-size: 0.92em;
+
+  /* Téléphone : quatre tailles de texte et une seule ligne de commande pour toute la carte,
+     « précision ······ prix + », sous le nom du produit. */
+  @media (max-width: 600px) {
+    .carte-menu--web {
+      --t-titre: 30px;
+      --t-fort: 20px;
+      --t-nom: 17px;
+      --t-petit: 15px;
+      --action: 0px;
+      font-size: var(--t-nom);
+      line-height: 1.35;
     }
-    .carte-menu--web .cm-entete {
-      font-size: 0.7em;
+    .carte-menu--web[data-commande-ouverte] {
+      --action: 46px;
     }
-    /* Commande ouverte : le nom sur toute la largeur, prix et boutons en dessous */
-    [data-commande-ouverte] .cm-produit--commandable {
-      grid-template-columns: 1fr auto auto;
-      row-gap: 0.25em;
+    .carte-menu--web .cm-titre {
+      font-size: var(--t-titre);
+      margin-bottom: 14px;
+      text-wrap: balance;
     }
-    [data-commande-ouverte] .cm-produit--commandable > .cm-nom {
-      grid-column: 1 / -1;
+    .carte-menu--web :is(.cm-intertitre, .cm-encadre-titre, .cm-prix, .cm-cellule .cm-prix) {
+      font-size: var(--t-fort);
     }
-    [data-commande-ouverte] .cm-produit--commandable {
-      padding-block: 0.6em;
+    .carte-menu--web :is(.cm-onglet, .cm-detail, .cm-prix small, .cm-intro, .cm-note, .cm-pied, .cm-mention, .cm-encadre-texte, .cm-suivante) {
+      font-size: var(--t-petit);
+      line-height: 1.4;
     }
-    /* Commande ouverte : chaque variante sur sa ligne, nom au-dessus du prix */
-    [data-commande-ouverte].carte-menu--web .cm-entetes {
+    .carte-menu--web :is(.cm-intertitre, .cm-intro, .cm-note, .cm-pied) {
+      text-wrap: balance;
+    }
+    .carte-menu--web .cm-intertitre {
+      margin: 26px 0 4px;
+    }
+    .carte-menu--web :is(.cm-note, .cm-pied) {
+      margin-block: 20px 0;
+    }
+
+    /* Un produit = un bloc, un filet entre deux produits. */
+    .carte-menu--web :is(.cm-produit, .cm-variantes) {
+      padding: 14px 0 10px;
+      border-bottom: 1px solid var(--ligne);
+    }
+    .carte-menu--web :is(.cm-produit, .cm-cellule) {
+      display: grid;
+      grid-template-columns: fit-content(58%) minmax(46px, 1fr) auto var(--action);
+      column-gap: 0;
+      align-items: center;
+    }
+    .carte-menu--web .cm-variantes {
+      display: block;
+    }
+    .carte-menu--web .cm-variantes > .cm-nom {
+      display: block;
+      margin-bottom: 8px;
+    }
+    .carte-menu--web .cm-entetes,
+    .carte-menu--web .cm-barre {
       display: none;
     }
-    [data-commande-ouverte].carte-menu--web .cm-variantes {
+    .carte-menu--web .cm-produit :is(.cm-nom, .cm-boutons),
+    .carte-menu--web .cm-produit > .cm-boutons {
+      display: contents;
+    }
+    .carte-menu--web .cm-nom-texte {
+      grid-area: 1 / 1 / auto / -1;
+    }
+    .carte-menu--web .cm-detail--dessous {
+      grid-area: 2 / 1 / auto / -1;
+      margin-top: 2px;
+    }
+    .carte-menu--web .cm-allergenes {
+      grid-row: 3;
+    }
+    .carte-menu--web .cm-nom .cm-detail:not(.cm-detail--dessous) {
+      grid-area: 4 / 1;
+    }
+    .carte-menu--web .cm-produit > .cm-points {
+      grid-area: 4 / 2;
+    }
+    .carte-menu--web .cm-produit > .cm-prix {
+      grid-area: 4 / 3;
+    }
+    .carte-menu--web .cm-produit .cm-retirer {
+      grid-area: 4 / 2;
+    }
+    .carte-menu--web .cm-produit .cm-ajouter {
+      grid-area: 4 / 4;
+    }
+    .carte-menu--web .cm-variante-nom {
+      display: block;
+      grid-area: 1 / 1;
+      font-size: var(--t-petit);
+      line-height: 1.3;
+    }
+    .carte-menu--web .cm-cellule::before {
+      content: '';
+      grid-area: 1 / 2;
+      border-bottom: 1.5px dotted color-mix(in srgb, var(--or) 70%, transparent);
+    }
+    .carte-menu--web .cm-points {
+      transform: none;
+    }
+    .carte-menu--web .cm-points {
+      margin-inline: 8px;
+    }
+    .carte-menu--web .cm-produit:not(:has(.cm-nom .cm-detail)) > .cm-points {
+      grid-column: 1 / 3;
+      margin-left: 0;
+    }
+    .carte-menu--web .cm-cellule::before {
+      margin-inline: 8px;
+    }
+    .carte-menu--web .cm-cellule .cm-prix {
+      grid-area: 1 / 3;
+      padding: 0;
+      text-align: right;
+    }
+    .carte-menu--web .cm-cellule .cm-retirer {
+      grid-area: 1 / 2;
+    }
+    .carte-menu--web .cm-cellule .cm-ajouter {
+      grid-area: 1 / 4;
+    }
+    .carte-menu--web[data-commande-ouverte] :is(.cm-cellule, .cm-produit > .cm-prix) {
+      min-height: 44px;
+    }
+    .carte-menu--web .cm-produit > .cm-prix {
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.2em;
+    }
+
+    /* Mêmes boutons partout ; le − se pose sur les pointillés, rien ne bouge. */
+    .carte-menu--web[data-commande-ouverte] :is(.cm-ajouter, .cm-retirer) {
+      justify-self: end;
+      width: 36px;
+      height: 36px;
+      font-size: var(--t-fort) !important;
+    }
+    .carte-menu--web[data-commande-ouverte] .cm-retirer {
+      z-index: 1;
+      margin-right: 8px;
+      border-color: var(--or-fonce);
+    }
+    .carte-menu--web[data-commande-ouverte] .cm-ajouter[data-quantite] {
+      background: var(--anthracite);
+      border-color: var(--anthracite);
+      color: var(--or);
+    }
+    .carte-menu--web[data-commande-ouverte] .cm-ajouter[data-quantite]::after {
+      content: attr(data-quantite);
+      position: absolute;
+      inset: -12px -10px auto auto;
+      box-sizing: content-box;
+      min-width: 14px;
+      height: 22px;
+      padding: 0 4px;
+      border: 2px solid var(--blanc);
+      border-radius: 999px;
+      background: var(--or);
+      color: var(--anthracite);
+      font: 600 15px/22px var(--corps);
+      text-align: center;
+    }
+    .carte-menu--web[data-commande-ouverte] .cm-prix-choix[data-quantite] {
+      background: none;
+    }
+    .carte-menu--web[data-commande-ouverte] .cm-prix-choix[data-quantite]::after {
+      content: none;
+    }
+
+    /* Encadrés : dessin à gauche, texte à droite. */
+    .carte-menu--web .cm-encadres {
+      grid-template-columns: 1fr;
       gap: 0;
-      padding: 0.8em 0;
+      margin: 14px 0 6px;
+      border: 1px solid var(--or);
     }
-    [data-commande-ouverte].carte-menu--web .cm-variantes > .cm-nom {
-      flex-basis: 100%;
+    .carte-menu--web .cm-encadre {
+      padding: 14px;
+      border: 0;
+      text-align: left;
     }
-    [data-commande-ouverte] .cm-cellule {
-      flex: 1 1 100%;
-      min-width: 0;
-      justify-content: flex-end;
-      gap: 6px;
-      padding: 6px 0;
+    .carte-menu--web .cm-encadre + .cm-encadre {
       border-top: 1px solid var(--ligne);
     }
-    [data-commande-ouverte] .cm-variante-nom {
-      display: block;
-      flex: 1;
-      min-width: 0;
-      font: italic 500 0.86rem/1.25 var(--titre);
-      color: var(--cm-or);
+    .carte-menu--web .cm-encadre:has(img) {
+      display: grid;
+      grid-template-columns: 84px 1fr;
+      column-gap: 14px;
+      align-content: center;
     }
-    [data-commande-ouverte] .cm-cellule .cm-prix-choix {
-      font-size: 1rem;
-      white-space: nowrap;
+    .carte-menu--web .cm-encadre img {
+      grid-area: 1 / 1 / span 2;
+      place-self: center;
+      width: 100%;
+      height: 72px;
+      margin: 0;
+      object-fit: contain;
+    }
+    .carte-menu--web .cm-encadre:has(img) > p {
+      grid-column: 2;
     }
   }
 </style>

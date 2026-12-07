@@ -81,7 +81,7 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
           )}
           {r.telephone && (
             <a class:list={['bouton', { 'bouton--contour': !versPage }]} href={`tel:${r.telephone.replace(/\s/g, '')}`}>
-              Appeler la boutique · {r.telephone}
+              <span>Appeler la boutique · <span class="tf-tel">{r.telephone}</span></span>
             </a>
           )}
         </div>
@@ -153,6 +153,9 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
     line-height: 1.4;
     text-align: center;
   }
+  .tf-tel {
+    white-space: nowrap;
+  }
   .tf-limite {
     display: block;
     margin-top: 0.3em;
@@ -186,6 +189,15 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
       margin: -8px;
     }
   }
+  /* Téléphone : le double filet reste entier, sans toucher les bords de l'écran. */
+  @media (max-width: 600px) {
+    .tf-carte-cadre {
+      width: auto;
+      margin-inline: 10px;
+      padding-inline: 14px;
+      outline-offset: 4px;
+    }
+  }
   .tf-carte-corps {
     position: relative;
   }
@@ -198,6 +210,13 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
     font-size: 0.95rem;
     line-height: 1.5;
     text-align: center;
+  }
+  @media (max-width: 600px) {
+    .tf-commande-aide {
+      padding: 12px;
+      font-size: 15px;
+      text-wrap: balance;
+    }
   }
   .tf-plus {
     display: inline-grid;
@@ -467,10 +486,10 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
       padding: 8px 8px 8px 18px;
     }
     :global(.cdc-barre-texte strong) {
-      font-size: 1rem;
+      font-size: 17px;
     }
     :global(.cdc-barre-texte span) {
-      font-size: 0.82rem;
+      font-size: 15px;
     }
     :global(.cdc-barre .bouton) {
       padding-inline: 16px;
