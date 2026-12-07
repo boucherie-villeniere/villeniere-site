@@ -31,7 +31,7 @@ relance:
     Vous avez déjà réglé, ou vous souhaitez annuler ? Appelez-nous au
     [téléphone].
 validation:
-  objet: 'Arrhes reçus : votre commande est validée'
+  objet: 'Arrhes reçues : votre commande est validée'
   apercu: 'Nous avons bien reçu vos arrhes. Retrait : [date], [créneau].'
   titre: Votre commande est validée
   texte: >-
