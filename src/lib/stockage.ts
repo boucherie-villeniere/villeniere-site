@@ -47,6 +47,8 @@ export interface CommandeEnregistree {
   emailStatut: string | null;
   /** Paiement à vérifier (double, ou sur une commande annulée), jusqu'à ce que la boutique le classe. */
   paiementAlerte: string | null;
+  /** Quantités au poids confirmées au téléphone : null tant que le client n'a pas été appelé, sinon la note prise (parfois vide). */
+  quantitesConfirmees: string | null;
 }
 
 interface Ligne {
@@ -75,6 +77,7 @@ interface Ligne {
   rappel_envoye: string | null;
   email_statut: string | null;
   paiement_alerte: string | null;
+  quantites_confirmees: string | null;
 }
 
 /** Colonnes ajoutées après la première version : créées si elles manquent. */
@@ -94,6 +97,7 @@ const COLONNES: Record<string, string> = {
   rappel_envoye: 'TEXT',
   email_statut: 'TEXT',
   paiement_alerte: 'TEXT',
+  quantites_confirmees: 'TEXT',
 };
 
 async function ajouterColonnes(db: D1Database) {
@@ -164,6 +168,7 @@ const versObjet = (l: Ligne): CommandeEnregistree => ({
   rappelEnvoyeLe: l.rappel_envoye ?? null,
   emailStatut: l.email_statut ?? null,
   paiementAlerte: l.paiement_alerte ?? null,
+  quantitesConfirmees: l.quantites_confirmees ?? null,
 });
 
 export type NouvelleCommande = Pick<CommandeEnregistree, 'date' | 'creneau' | 'nom' | 'telephone' | 'email' | 'remarque' | 'lignes' | 'total' | 'evenement' | 'arrhes'> & { sms?: boolean };
@@ -293,6 +298,24 @@ export async function changerSuivi(db: D1Database, id: string, champ: 'arrhes' |
   await db.prepare(`UPDATE commandes SET ${colonne} = ? WHERE id = ?`).bind(valeur ? 1 : 0, id).run();
 }
 
+export async function confirmerQuantites(db: D1Database, id: string, note: string | null) {
+  await preparer(db);
+  await db.prepare('UPDATE commandes SET quantites_confirmees = ? WHERE id = ?').bind(note, id).run();
+}
+
+/** Commandes restant à préparer, de la plus proche à la plus lointaine. */
+export async function commandesAPreparer(db: D1Database, depuis: string) {
+  await preparer(db);
+  const { results } = await db.prepare("SELECT * FROM commandes WHERE statut = 'a-preparer' AND date >= ? ORDER BY date, cree_le").bind(depuis).all<Ligne>();
+  return results.map(versObjet);
+}
+
+export const auPoids = (c: Pick<CommandeEnregistree, 'lignes'>) => c.lignes.some((l) => l.aLaPesee);
+/** Le client doit être appelé avant de couper. */
+export const aAppeler = (c: CommandeEnregistree) => c.statut === 'a-preparer' && c.quantitesConfirmees === null && auPoids(c);
+/** Produits à compter dans « À préparer » : ceux au poids seulement une fois l'appel passé. */
+const lignesAPreparer = (c: CommandeEnregistree) => (c.statut !== 'a-preparer' ? [] : c.lignes.filter((l) => !l.aLaPesee || c.quantitesConfirmees !== null));
+
 /** Supprime les commandes retirées avant `avant` (engagement des mentions légales). */
 export async function purgerCommandes(db: D1Database, avant: string) {
   await preparer(db);
@@ -315,8 +338,7 @@ export function trierParCreneau(commandes: CommandeEnregistree[], creneaux: stri
 export function totauxParPlat(commandes: CommandeEnregistree[]) {
   const totaux = new Map<string, { quantite: number; unite: string }>();
   for (const c of commandes) {
-    if (c.statut !== 'a-preparer') continue;
-    for (const l of c.lignes) {
+    for (const l of lignesAPreparer(c)) {
       const t = totaux.get(l.nom) ?? { quantite: 0, unite: l.unite };
       t.quantite += l.quantite;
       totaux.set(l.nom, t);
@@ -329,8 +351,7 @@ export function totauxParPlat(commandes: CommandeEnregistree[]) {
 export function totauxParFarce(commandes: CommandeEnregistree[]) {
   const totaux = new Map<string, number>();
   for (const c of commandes) {
-    if (c.statut !== 'a-preparer') continue;
-    for (const l of c.lignes) if (l.farce) totaux.set(l.farce, (totaux.get(l.farce) ?? 0) + l.quantite);
+    for (const l of lignesAPreparer(c)) if (l.farce) totaux.set(l.farce, (totaux.get(l.farce) ?? 0) + l.quantite);
   }
   return [...totaux].map(([nom, quantite]) => ({ nom, quantite }));
 }
@@ -339,8 +360,7 @@ export function totauxParFarce(commandes: CommandeEnregistree[]) {
 export function totauxParSauce(commandes: CommandeEnregistree[]) {
   const totaux = new Map<string, number>();
   for (const c of commandes) {
-    if (c.statut !== 'a-preparer') continue;
-    for (const l of c.lignes) if (l.sauce) totaux.set(l.sauce, (totaux.get(l.sauce) ?? 0) + l.quantite);
+    for (const l of lignesAPreparer(c)) if (l.sauce) totaux.set(l.sauce, (totaux.get(l.sauce) ?? 0) + l.quantite);
   }
   return [...totaux].map(([nom, quantite]) => ({ nom, quantite }));
 }

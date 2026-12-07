@@ -55,6 +55,8 @@ Les arrhes d'un temps fort (montant et mention dans « Commande en ligne ») se 
 - `/paiement/<id>` : page du client pour payer ou vérifier sa commande. Le paiement est confirmé au retour du client et par le webhook `/api/stripe`, sans doublon.
 - Mise en service : dans Stripe, créer un webhook vers `https://<adresse du site>/api/stripe`, événement `checkout.session.completed`, puis saisir `STRIPE_SECRET_KEY` et `STRIPE_WEBHOOK_SECRET` dans Cloudflare. Les remboursements se font dans Stripe.
 
+Produits au poids : le client est appelé avant la découpe (`/commandes?vue=appels`). Ils n'entrent dans « À préparer » qu'après « Quantités confirmées », avec une note facultative.
+
 Rappel au client : une heure avant son créneau.
 
 Le planning suit aussi la saisie dans la caisse Apitic et prépare les SMS.

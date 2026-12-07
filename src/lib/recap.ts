@@ -4,7 +4,7 @@ import { formaterDate, jourDeSemaine, libelleTotal, UNITES } from './commande';
 import { attendArrhes } from './arrhes';
 import { bouton, echapper, gabarit } from './emails';
 import type { ClickCollect, Reglages } from './data';
-import { totauxParFarce, totauxParPlat, totauxParSauce, trierParCreneau, type CommandeEnregistree } from './stockage';
+import { aAppeler, totauxParFarce, totauxParPlat, totauxParSauce, trierParCreneau, type CommandeEnregistree } from './stockage';
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
@@ -53,8 +53,14 @@ export function recapDuJour({
     };
   }
 
+  const appels = actives.filter(aAppeler);
+  const blocAppels = appels.length
+    ? `<p style="margin:0 0 24px;padding:12px 16px;background:#f3dcd8;color:#15181B"><strong>À appeler avant de couper :</strong> ${appels
+        .map((c) => `${echapper(c.nom)} (${echapper(c.telephone)})`)
+        .join(', ')}. Leurs produits au poids ne sont pas comptés dans « À préparer ».</p>`
+    : '';
   const totaux = totauxParPlat(actives);
-  const blocTotaux = `
+  const blocTotaux = totaux.length === 0 ? '' : `
     <p style="margin:0 0 8px;font:bold 11px/1.4 Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#8a6a32">À préparer</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 28px;background:#faf7f1">
       ${totaux
@@ -92,6 +98,7 @@ export function recapDuJour({
             <span style="font-weight:normal;color:#4E4B48"> · <a href="tel:${echapper(c.telephone.replace(/\s/g, ''))}" style="color:#4E4B48">${echapper(c.telephone)}</a></span></td>
             <td style="padding:4px 0;font:15px/1.4 Arial,sans-serif;color:#15181B;text-align:right;white-space:nowrap">${echapper(libelleTotal(c.lignes))}</td></tr>
           <tr><td colspan="2" style="padding:0;font:14px/1.5 Arial,sans-serif;color:#4E4B48">${c.lignes.map((l) => `${l.quantite} × ${echapper(l.nom)}`).join('<br>')}
+            ${c.quantitesConfirmees ? `<br><strong style="color:#15181B">Convenu au téléphone : ${echapper(c.quantitesConfirmees)}</strong>` : ''}
             ${c.remarque ? `<br><em style="color:#8a6a32">« ${echapper(c.remarque)} »</em>` : ''}</td></tr>
         </table>`,
         )
@@ -106,8 +113,8 @@ export function recapDuJour({
       origine,
       r,
       titre: `${pluriel(n, 'commande')} aujourd’hui`,
-      apercu: totaux.map((t) => `${t.quantite} ${t.nom}`).join(', '),
-      contenu: `<p style="margin:0 0 24px">Voici les commandes click &amp; collect à retirer <strong>${echapper(jour)}</strong>.</p>${blocTotaux}${blocFarces}${blocCreneaux}${blocAttente}${bouton(lienGestion, 'Ouvrir le planning')}`,
+      apercu: appels.length ? `${pluriel(appels.length, 'client')} à appeler avant de couper` : totaux.map((t) => `${t.quantite} ${t.nom}`).join(', '),
+      contenu: `<p style="margin:0 0 24px">Voici les commandes click &amp; collect à retirer <strong>${echapper(jour)}</strong>.</p>${blocAppels}${blocTotaux}${blocFarces}${blocCreneaux}${blocAttente}${bouton(lienGestion, 'Ouvrir le planning')}`,
     }),
   };
 }

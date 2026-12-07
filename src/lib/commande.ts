@@ -320,6 +320,9 @@ export function plafonnerArrhes(montant: number, lignes: { aLaPesee?: boolean; t
   return Math.min(montant, Math.round(lignes.reduce((s, l) => s + l.total, 0) * 100) / 100);
 }
 
+/** Annoncé au client dès qu'un produit au poids est commandé : on ne coupe rien avant de l'avoir eu au téléphone. */
+export const MESSAGE_APPEL = 'Pour les produits au poids, nous vous appellerons avant de les préparer, afin de confirmer les quantités avec vous.';
+
 /**
  * Seules les arrhes se paient en ligne, jamais la commande entière : il doit
  * rester un solde à régler au retrait. Sinon, tout se passe en boutique.

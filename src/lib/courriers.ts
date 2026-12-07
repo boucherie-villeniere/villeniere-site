@@ -4,10 +4,10 @@
 
 import { env } from 'cloudflare:workers';
 import { attendArrhes, limiteArrhesDe, montantArrhes, peutPayerEnLigne } from './arrhes';
-import { formaterDate, formaterPrix } from './commande';
+import { formaterDate, formaterPrix, MESSAGE_APPEL } from './commande';
 import { getClickCollect, getReglages } from './data';
 import { bouton, echapper, encadreRetrait, envoyerEmail, gabarit, paragraphesHtml, tableauLignes } from './emails';
-import { libererEnvoi, noterEmail, reserverEnvoi, type CommandeEnregistree } from './stockage';
+import { aAppeler, libererEnvoi, noterEmail, reserverEnvoi, type CommandeEnregistree } from './stockage';
 
 export const lienPaiement = (origine: string, id: string) => `${origine}/paiement/${id}`;
 const quand = (c: CommandeEnregistree) => `${formaterDate(c.date)}, ${c.creneau}`;
@@ -71,6 +71,7 @@ export function envoyerRecapitulatif(c: CommandeEnregistree, origine: string) {
         ${attend ? blocArrhes(c, origine) + (peutPayerEnLigne(c) ? p('Vous venez de payer en ligne ? Vous recevez une confirmation à part.') : '') : ''}
         ${encadreRetrait(quand(c), r)}
         ${tableauLignes(c.lignes, c.total, auPoids ? '* au poids : le montant exact est ajusté à la pesée' : '')}
+        ${aAppeler(c) ? p(fort(MESSAGE_APPEL)) : ''}
         ${!attend && cc.mentionPaiement ? p(fort(cc.mentionPaiement)) : ''}
         ${paragraphesHtml(cc.emailClientFin || 'Un empêchement ? Appelez-nous, tout simplement. À très vite à la boutique !')}`,
     }),
@@ -94,6 +95,7 @@ export async function envoyerValidation(c: CommandeEnregistree, origine: string)
         ${p(`Nous avons bien reçu vos arrhes${montant ? ` de ${fort(formaterPrix(montant))}` : ''}. Elles seront déduites du total au retrait.`)}
         ${encadreRetrait(quand(c), r)}
         ${tableauLignes(c.lignes, c.total, c.lignes.some((l) => l.aLaPesee) ? '* au poids : le montant exact est ajusté à la pesée' : '')}
+        ${aAppeler(c) ? p(fort(MESSAGE_APPEL)) : ''}
         ${paragraphesHtml(getClickCollect().emailClientFin || 'À très vite à la boutique !')}`,
     }),
   });

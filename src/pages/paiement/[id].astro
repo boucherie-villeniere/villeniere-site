@@ -5,10 +5,10 @@
 import { env } from 'cloudflare:workers';
 import Base from '../../layouts/Base.astro';
 import { limiteArrhesDe, montantArrhes, peutPayerEnLigne } from '../../lib/arrhes';
-import { formaterDate, formaterPrix, libelleTotal } from '../../lib/commande';
+import { formaterDate, formaterPrix, libelleTotal, MESSAGE_APPEL } from '../../lib/commande';
 import { getReglages } from '../../lib/data';
 import { confirmerPaiement, ouvrirPaiement } from '../../lib/paiements';
-import { commandeParId } from '../../lib/stockage';
+import { aAppeler, commandeParId } from '../../lib/stockage';
 import { lireSession, stripeActif } from '../../lib/stripe';
 
 export const prerender = false;
@@ -101,6 +101,7 @@ const titre = !c ? 'Commande introuvable' : c.statut === 'annulee' ? 'Commande a
                 ))}
               </ul>
               <p>Total estimé : <strong>{libelleTotal(c.lignes)}</strong></p>
+              {aAppeler(c) && <p>{MESSAGE_APPEL}</p>}
             </div>
           </>
         )

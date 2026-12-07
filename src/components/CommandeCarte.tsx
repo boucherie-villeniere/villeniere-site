@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { arrhesPayablesEnLigne, datesDeRetrait, emailValide, formaterDate, formaterPrix, libelleTotal, plafonnerArrhes, prixLigne, telephoneValide, type Commande, type ReglesRetrait } from '../lib/commande';
+import { arrhesPayablesEnLigne, datesDeRetrait, emailValide, formaterDate, formaterPrix, libelleTotal, MESSAGE_APPEL, plafonnerArrhes, prixLigne, telephoneValide, type Commande, type ReglesRetrait } from '../lib/commande';
 import { demandeUnChoix, formaterPoids, libelleFarce, ligneDepuisSlug, POIDS_MAX, POIDS_MIN, slugAvecOptions, type OptionsLigne, type ProduitCommandable } from '../lib/evenement';
 import ChoixRetrait from './ChoixRetrait';
 import Etapes from './Etapes';
@@ -410,10 +410,12 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
                     <>
                       Estimation : <strong>≈ {formaterPrix(apercuChoix.prix)}</strong>
                       {enChoix.saisie === 'personnes' && enChoix.poids ? ` pour environ ${formaterPoids(enChoix.poids * personnes)}` : ''}, ajustée à la pesée.
-                      {enChoix.saisie === 'personnes' && ' Gros ou petits appétits ? Précisez-le dans votre panier.'}
                     </>
                   )}
                 </p>
+              )}
+              {enChoix.aLaPesee && (
+                <p className="cdc-info">Nous vous appellerons pour confirmer la quantité. Des enfants, de gros appétits ? Précisez-le dans votre panier.</p>
               )}
               <button className="bouton" type="submit" disabled={!optionsActuelles}>
                 Ajouter à ma commande
@@ -453,6 +455,7 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
                 Montant estimé : <strong>{etat.total}</strong>
                 {etat.pesee && !etat.total.includes('à la pesée') && ', ajusté à la pesée'}. {mentionPaiement}
               </p>
+              {etat.pesee && <p>{MESSAGE_APPEL}</p>}
               {etat.lienArrhes && (
                 <p>
                   <a className="bouton bouton--or" href={etat.lienArrhes}>
@@ -500,7 +503,7 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
               )}
                 <label className="cc-champ cdc-commentaire" hidden={lignes.length === 0}>
                   <span>Merci d’ajouter vos commentaires ou nous indiquer si vous avez des allergies ou intolérances alimentaires.</span>
-                  <textarea name="remarque" rows={2} maxLength={1000} placeholder="Allergies, découpe, gros appétits…" />
+                  <textarea name="remarque" rows={2} maxLength={1000} placeholder="Allergies, découpe, nombre d’enfants…" />
                 </label>
               </div>
 
@@ -553,6 +556,11 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
                 {sommeArrhes > 0 && sommeArrhes < montantArrhes! && ` Pour cette commande : ${formaterPrix(sommeArrhes)} d’arrhes.`}
                 {aLaPesee && ' Les produits au kilo sont ajustés à la pesée.'}
               </p>
+              {aLaPesee && (
+                <p className="cdc-mention" hidden={etape === 1}>
+                  <strong>{MESSAGE_APPEL}</strong>
+                </p>
+              )}
               <p className="cdc-mention" hidden={etape !== 2}>
                 Vos coordonnées servent uniquement à préparer et suivre votre commande.{' '}
                 <a href="/mentions-legales" target="_blank" rel="noopener">

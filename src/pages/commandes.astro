@@ -6,6 +6,7 @@ import { env } from 'cloudflare:workers';
 import '../styles/global.css';
 import { COOKIE, DUREE_JOURS, creerJeton, jetonValide, motDePasseCorrect } from '../lib/acces';
 import { ajouterJours, formaterPrix, jourDeSemaine, libelleTotal, maintenantParis, ORDRE_JOURS, prixLigne, sansEstimation } from '../lib/commande';
+import SuiviAppel from '../components/SuiviAppel.astro';
 import SuiviArrhes from '../components/SuiviArrhes.astro';
 import { attendArrhes, demandeArrhes } from '../lib/arrhes';
 import { envoyerRelance, envoyerValidation } from '../lib/courriers';
@@ -13,7 +14,7 @@ import { fermerPaiement } from '../lib/paiements';
 import { getClickCollect, getTempsForts } from '../lib/data';
 import { uniteAffichee } from '../lib/recap';
 import { envoyerSms, messagePrete, smsAutomatique } from '../lib/sms';
-import { changerStatut, changerSuivi, classerAlerte, commandeParId, commandesAVerifier, commandesEntre, commandesSansArrhes, derniereCommande, marquerSmsEnvoye, noterRelance, STATUTS, totauxParFarce, totauxParPlat, totauxParSauce, trierParCreneau, type Statut } from '../lib/stockage';
+import { aAppeler, auPoids, changerStatut, changerSuivi, classerAlerte, commandeParId, commandesAPreparer, commandesAVerifier, confirmerQuantites, commandesEntre, commandesSansArrhes, derniereCommande, marquerSmsEnvoye, noterRelance, STATUTS, totauxParFarce, totauxParPlat, totauxParSauce, trierParCreneau, type Statut } from '../lib/stockage';
 
 export const prerender = false;
 
@@ -58,6 +59,7 @@ if (Astro.request.method === 'POST') {
       // Le client reçoit « commande validée », une seule fois.
       if (champ === 'arrhes' && valeur === '1' && c.statut !== 'annulee') await envoyerValidation({ ...c, arrhesRecues: true }, url.origin).catch((e) => console.error('[validation] échec', e));
     }
+    if (c && champ === 'appel') await confirmerQuantites(env.DB, id, valeur === '1' ? String(form.get('note') ?? '').trim().slice(0, 300) : null);
     if (c && champ === 'alerte') await classerAlerte(env.DB, id);
     if (c && champ === 'relance' && attendArrhes(c) && (await envoyerRelance(c, url.origin))) await noterRelance(env.DB, id, aujourdhui);
     // Retour uniquement vers cette page, jamais vers une adresse fournie de l'extérieur.
@@ -102,7 +104,9 @@ const semaine = Array.from({ length: 7 }, (_, i) => ajouterJours(lundi, i));
 
 const cc = getClickCollect();
 const vueArrhes = url.searchParams.get('vue') === 'arrhes';
+const vueAppels = url.searchParams.get('vue') === 'appels';
 let aVerifier: Awaited<ReturnType<typeof commandesAVerifier>> = [];
+let appels: Awaited<ReturnType<typeof commandesAPreparer>> = [];
 let aRelancer: Awaited<ReturnType<typeof commandesSansArrhes>> = [];
 let commandes: Awaited<ReturnType<typeof commandesEntre>> = [];
 let erreurBase = false;
@@ -112,6 +116,8 @@ if (connecte) {
     derniere = (await derniereCommande(env.DB))?.id ?? '';
     commandes = trierParCreneau(await commandesEntre(env.DB, semaine[0], semaine[6]), cc.creneaux);
     aVerifier = await commandesAVerifier(env.DB);
+    // Les arrhes d'abord : on n'appelle que les clients dont la commande est validée.
+    appels = (await commandesAPreparer(env.DB, aujourdhui)).filter((c) => aAppeler(c) && !attendArrhes(c));
     aRelancer = (await commandesSansArrhes(env.DB, aujourdhui)).filter(attendArrhes);
   } catch (e) {
     console.error('[gestion] lecture impossible', e);
@@ -125,6 +131,7 @@ const duJour = commandes.filter((c) => c.date === jour);
 // Sans arrhes, une commande n'est pas validée : elle n'entre pas dans les quantités à préparer.
 const validees = duJour.filter((c) => !attendArrhes(c));
 const enAttente = duJour.length - validees.length;
+const appelsDuJour = validees.filter(aAppeler);
 const totaux = totauxParPlat(validees);
 const farces = totauxParFarce(validees);
 const sauces = totauxParSauce(validees);
@@ -198,6 +205,11 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
                   Arrhes à recevoir <span class="lien-arrhes-n">{aRelancer.length}</span>
                 </a>
               )}
+              {(appels.length > 0 || vueAppels) && (
+                <a href={vueAppels ? '?' : '?vue=appels'} class:list={['lien-arrhes', { actif: vueAppels }]}>
+                  Clients à appeler <span class="lien-arrhes-n">{appels.length}</span>
+                </a>
+              )}
               <form method="post">
                 <input type="hidden" name="action" value="deconnexion" />
                 <button type="submit" class="lien-discret">Se déconnecter</button>
@@ -218,7 +230,34 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
               <button type="submit" name="suivi" value="alerte:0">C’est réglé</button>
             </form>
           ))}
-          {vueArrhes ? (
+          {vueAppels ? (
+            <main class="detail">
+              <div class="detail-tete">
+                <h1>Clients à appeler</h1>
+                <p>{pluriel(appels.length, 'commande')} avec des produits au poids, arrhes reçues, de la plus proche à la plus lointaine</p>
+              </div>
+              {appels.length === 0 && <p class="tout-pret">Toutes les quantités sont confirmées.</p>}
+              <ul class="cartes">
+                {appels.map((c) => (
+                  <li class="carte">
+                    {c.evenement && <span class="evenement">{c.evenement}</span>}
+                    <h3>{c.nom}</h3>
+                    <a class="tel" href={`tel:${c.telephone.replace(/\s/g, '')}`}>{c.telephone}</a>
+                    <p class="retrait">Retrait : <a href={`?jour=${c.date}#${c.id}`}>{fmt(c.date, { weekday: 'long', day: 'numeric', month: 'long' })}, {c.creneau}</a></p>
+                    <ul class="lignes">
+                      {c.lignes.map((l) => (
+                        <li>
+                          <span><strong>{l.quantite} ×</strong> {l.nom}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {c.remarque && <p class="remarque"><strong>Commentaire du client :</strong> {c.remarque}</p>}
+                    <SuiviAppel commande={c} retour="?vue=appels" />
+                  </li>
+                ))}
+              </ul>
+            </main>
+          ) : vueArrhes ? (
             <main class="detail">
               <div class="detail-tete">
                 <h1>Arrhes à recevoir</h1>
@@ -307,13 +346,19 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
               </section>
             )}
 
+            {appelsDuJour.length > 0 && (
+              <p class="sans-arrhes sans-arrhes--appel">
+                <strong>{pluriel(appelsDuJour.length, 'client')} à appeler avant de couper :</strong> {appelsDuJour.map((c) => c.nom).join(', ')}. Leurs produits au poids ne sont pas encore comptés dans « À préparer ».
+              </p>
+            )}
+
             {enAttente > 0 && (
               <p class="sans-arrhes">
                 <strong>{pluriel(enAttente, 'commande')} en attente d’arrhes</strong>, grisée{enAttente > 1 && 's'} ci-dessous et non comptée{enAttente > 1 && 's'} dans « À préparer ».
               </p>
             )}
 
-            {totaux.length === 0 && validees.some((c) => c.statut !== 'annulee') && <p class="tout-pret">Tout est prêt pour ce jour.</p>}
+            {totaux.length === 0 && appelsDuJour.length === 0 && validees.some((c) => c.statut !== 'annulee') && <p class="tout-pret">Tout est prêt pour ce jour.</p>}
 
             {duJour.length === 0 && !erreurBase && <p class="vide">Aucune commande pour ce jour.</p>}
 
@@ -359,6 +404,7 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
                       </p>
                       {c.lignes.some((l) => l.aLaPesee) && <p class="pesee">* au poids : montant estimé, à ajuster à la pesée</p>}
                       {c.remarque && <p class="remarque"><strong>Commentaire du client :</strong> {c.remarque}</p>}
+                      {auPoids(c) && (c.statut === 'a-preparer' || c.quantitesConfirmees !== null) && c.statut !== 'annulee' && <SuiviAppel commande={c} retour={`?jour=${jour}#${c.id}`} />}
                       {demandeArrhes(c) && c.statut !== 'annulee' && <SuiviArrhes commande={c} retour={`?jour=${jour}#${c.id}`} />}
                       {c.statut === 'annulee' && c.payeEnLigne && (
                         <p class="pesee">Arrhes payées en ligne ({formaterPrix(c.payeEnLigne)}) : remboursement éventuel dans Stripe, référence {c.paiementRef}.</p>
@@ -375,7 +421,7 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
                               name="statut"
                               value={s}
                               class:list={['action', `action--${s}`]}
-                              onclick={s === 'annulee' ? `return confirm('Annuler cette commande ?${c.payeEnLigne ? ' Les arrhes payées en ligne ne sont pas remboursées automatiquement.' : ''}')` : undefined}
+                              onclick={s === 'annulee' ? `return confirm('Annuler cette commande ?${c.payeEnLigne ? ' Les arrhes payées en ligne ne sont pas remboursées automatiquement.' : ''}')` : s === 'prete' && aAppeler(c) ? "return confirm('Les quantités n’ont pas été confirmées avec le client. Marquer la commande prête quand même ?')" : undefined}
                             >
                               {s === 'a-preparer' ? 'Remettre à préparer' : s === 'prete' ? 'Prête' : s === 'retiree' ? 'Retirée' : 'Annuler'}
                             </button>
@@ -462,12 +508,15 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
       if (cible) location.href = cible;
     });
 
+    // Une note d'appel en cours de saisie n'est jamais effacée par la mise à jour.
+    const saisieEnCours = () => [...document.querySelectorAll<HTMLInputElement>('.appel-note')].some((n) => n === document.activeElement || n.value !== '');
     const rafraichir = async () => {
+      if (saisieEnCours()) return;
       try {
         const r = await fetch(location.href, { cache: 'no-store' });
         if (!r.ok) return;
         const nouvelle = new DOMParser().parseFromString(await r.text(), 'text/html').getElementById('zone');
-        if (nouvelle) document.getElementById('zone')?.replaceWith(nouvelle);
+        if (nouvelle && !saisieEnCours()) document.getElementById('zone')?.replaceWith(nouvelle);
       } catch {
         /* hors ligne : on réessaiera */
       }
@@ -936,6 +985,13 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
     padding: 12px 20px;
     background: #e6e4e1;
     color: var(--gris);
+  }
+  .sans-arrhes--appel {
+    background: #f3dcd8;
+    color: var(--anthracite);
+  }
+  .sans-arrhes + .sans-arrhes {
+    margin-top: -20px;
   }
   .sans-arrhes:first-child,
   .detail-tete + .sans-arrhes {
