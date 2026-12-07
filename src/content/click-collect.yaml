@@ -41,6 +41,12 @@ creneauxParJour:
     creneaux:
       - 10h30 – 12h
       - 12h – 13h
+  - jour: jeu
+    creneaux:
+      - 9h-11h
+      - 11h-13h30
+      - 15h30-17h
+      - 17h-19h30
 heureLimite: 23
 joursAvance: 30
 mentionPaiement: Le règlement se fait en boutique, au moment du retrait.
