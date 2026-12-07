@@ -23,10 +23,13 @@ export interface SessionStripe {
 /** Les deux secrets sont exigés : sans webhook, un client qui ferme l'onglet resterait « non payé ». */
 export const stripeActif = () => !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET);
 
+/** Version figée : une évolution de l'API Stripe ne doit pas casser le paiement. */
+const VERSION_API = '2026-11-18.endive';
+
 async function appeler<T>(chemin: string, champs?: Record<string, string>): Promise<T> {
   const res = await fetch(`${env.STRIPE_API || 'https://api.stripe.com'}/v1/${chemin}`, {
     method: champs ? 'POST' : 'GET',
-    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, ...(champs ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) },
+    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, 'Stripe-Version': VERSION_API, ...(champs ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) },
     ...(champs ? { body: new URLSearchParams(champs) } : {}),
   });
   if (!res.ok) throw new Error(`Stripe ${res.status} : ${(await res.text()).slice(0, 300)}`);
@@ -38,8 +41,8 @@ export function creerSession(o: { commande: string; montant: number; libelle: st
     mode: 'payment',
     locale: 'fr',
     submit_type: 'pay',
-    // Carte, Apple Pay et Google Pay : paiement confirmé tout de suite.
-    'payment_method_types[0]': 'card',
+    // Carte seulement : le paiement est confirmé tout de suite.
+    'allowed_payment_method_types[0]': 'card',
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': 'eur',
     'line_items[0][price_data][unit_amount]': String(Math.round(o.montant * 100)),
