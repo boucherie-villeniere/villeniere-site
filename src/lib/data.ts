@@ -61,6 +61,8 @@ export interface Accueil {
   image?: Image;
   engagements: { titre: string; texte: string }[];
   sections: Bloc[];
+  /** Photo du bloc « Venez nous voir », en bas de l'accueil. */
+  imageVisite?: Image;
 }
 
 export interface Boucherie {

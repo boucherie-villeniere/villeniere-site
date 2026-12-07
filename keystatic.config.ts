@@ -136,6 +136,12 @@ export default config({
           }),
           { label: 'Blocs texte + photo', itemLabel: (p) => p.fields.titre.value },
         ),
+        imageVisite: fields.image({
+          label: 'Photo du bas de page (« Venez nous voir »)',
+          description: 'Au format paysage. Vide : la photo de la devanture.',
+          directory: 'public/images/accueil',
+          publicPath: '/images/accueil/',
+        }),
       },
     }),
 

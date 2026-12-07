@@ -147,7 +147,7 @@ const itineraire = `https://www.google.com/maps/dir/?api=1&destination=${encodeU
         </p>
       </div>
       <div class="cadre-decale">
-        <Photo src="/brand/facade.webp" alt="La boutique, avenue du Président Wilson" ratio="3 / 2" />
+        <Photo src={a.imageVisite || '/brand/facade.webp'} alt={`Boucherie Villenière, ${r.adresse}`} ratio="3 / 2" />
       </div>
     </div>
   </section>
