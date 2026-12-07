@@ -5,6 +5,8 @@ import { getMentions, getReglages } from '../lib/data';
 
 const r = getReglages();
 const m = getMentions();
+// Texte du médiateur affiché tel quel, adresses cliquables.
+const mediateur = (m.mediateur ?? '').trim().split('\n').map((l) => l.split(/(https?:\/\/\S+|[^\s@]+@[^\s@]+\.\w+)/));
 const adresse = `${r.adresse}, ${r.codePostal} ${r.ville}`;
 ---
 
@@ -54,8 +56,17 @@ const adresse = `${r.adresse}, ${r.codePostal} ${r.ville}`;
       <h2>Réclamation et médiation</h2>
       <p>
         En cas de problème, contactez-nous d’abord en boutique ou par téléphone.
-        {m.mediateur && <> Si nous ne trouvons pas de solution, vous pouvez saisir gratuitement le médiateur de la consommation : {m.mediateur}.</>}
       </p>
+      {m.mediateur && (
+        <p>
+          {mediateur.map((ligne, i) => (
+            <>
+              {i > 0 && <br />}
+              {ligne.map((t, j) => (j % 2 ? <a href={t.startsWith('http') ? t : `mailto:${t}`}>{t}</a> : t))}
+            </>
+          ))}
+        </p>
+      )}
 
       <h2>Données personnelles</h2>
       <p>
@@ -79,6 +90,9 @@ const adresse = `${r.adresse}, ${r.codePostal} ${r.ville}`;
 <style>
   .legal .conteneur {
     max-width: 760px;
+  }
+  .legal a {
+    overflow-wrap: anywhere;
   }
   .legal h2 {
     font-size: 1.4rem;

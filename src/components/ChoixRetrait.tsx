@@ -8,7 +8,7 @@ interface Props {
   dates: string[];
   date: string;
   surDate: (d: string) => void;
-  regles: Pick<ReglesRetrait, 'creneaux' | 'creneauxParJour'>;
+  regles: Pick<ReglesRetrait, 'creneaux' | 'creneauxParJour' | 'joursSpeciaux'>;
   creneau: string;
   surCreneau: (c: string) => void;
   /** Horaires proposés pour une date (le jour même, seulement ceux qui laissent le temps de préparer). */

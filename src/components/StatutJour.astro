@@ -1,17 +1,19 @@
 ---
 // Une seule ligne « Aujourd'hui : … » au lieu du tableau complet des horaires.
 // Calculée dans le navigateur (heure de Paris), la page étant statique.
-import { getReglages } from '../lib/data';
+import { getClickCollect, getReglages } from '../lib/data';
 
 const horaires = Object.fromEntries(getReglages().horaires.map((h) => [h.jour, h.plages]));
+const speciaux = Object.fromEntries(getClickCollect().joursSpeciaux.map((s) => [s.date, s.plages]));
 ---
 
-<p class="statut" data-horaires={JSON.stringify(horaires)} hidden>
+<p class="statut" data-horaires={JSON.stringify(horaires)} data-speciaux={JSON.stringify(speciaux)} hidden>
   <span class="statut-point" aria-hidden="true"></span>
   <span class="statut-texte"></span>
 </p>
 
 <script>
+  import { maintenantParis } from '../lib/commande';
   import { chargerHoraires, jourParis } from '../lib/horaires-client';
   const jour = jourParis();
 
@@ -25,11 +27,12 @@ const horaires = Object.fromEntries(getReglages().horaires.map((h) => [h.jour, h
     el.hidden = false;
   };
   const statuts = document.querySelectorAll<HTMLElement>('.statut');
-  statuts.forEach((el) => afficher(el, JSON.parse(el.dataset.horaires ?? '{}')[jour]));
+  const special = (el: HTMLElement) => JSON.parse(el.dataset.speciaux ?? '{}')[maintenantParis().date];
+  statuts.forEach((el) => afficher(el, special(el) || JSON.parse(el.dataset.horaires ?? '{}')[jour]));
   // Horaires de la fiche Google s'ils sont reliés (jour férié, fermeture exceptionnelle…).
   chargerHoraires().then((g) => {
     const texte = g?.jours[jour as keyof typeof g.jours];
-    if (texte) statuts.forEach((el) => afficher(el, texte));
+    if (texte) statuts.forEach((el) => special(el) || afficher(el, texte));
   });
 </script>
 

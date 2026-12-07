@@ -48,6 +48,8 @@ export interface ReglesRetrait {
   creneaux: string[];
   /** Exceptions : créneaux propres à certains jours de la semaine. */
   creneauxParJour?: { jour: Jour; creneaux: string[] }[];
+  /** Dates à horaires spéciaux (24 décembre…) : leurs créneaux passent avant tous les autres. */
+  joursSpeciaux?: { date: string; creneaux: string[] }[];
   heureLimite: number;
   joursAvance: number;
   fermetures: string[];
@@ -197,14 +199,14 @@ export function platDisponible(plat: PlatCommandable, iso: string, now = new Dat
   return debut !== null && debut >= m.minutes + mj.delai;
 }
 
-/** Créneaux d'une date : ceux de l'exception du jour s'il y en a une, sinon la liste habituelle. */
-export function creneauxDuJour(regles: Pick<ReglesRetrait, 'creneaux' | 'creneauxParJour'>, iso: string) {
-  const exception = regles.creneauxParJour?.find((e) => e.jour === jourDeSemaine(iso));
+/** Créneaux d'une date : ceux de la date spéciale, sinon du jour de la semaine, sinon la liste habituelle. */
+export function creneauxDuJour(regles: Pick<ReglesRetrait, 'creneaux' | 'creneauxParJour' | 'joursSpeciaux'>, iso: string) {
+  const exception = regles.joursSpeciaux?.find((e) => e.date === iso) ?? regles.creneauxParJour?.find((e) => e.jour === jourDeSemaine(iso));
   return (exception ? exception.creneaux : regles.creneaux).filter(Boolean);
 }
 
 /** Horaires proposés pour une date : le jour même, seulement ceux qui laissent le temps de préparer. */
-export function creneauxPossibles(regles: Pick<ReglesRetrait, 'creneaux' | 'creneauxParJour'>, plats: PlatCommandable[], iso: string, now = new Date()) {
+export function creneauxPossibles(regles: Pick<ReglesRetrait, 'creneaux' | 'creneauxParJour' | 'joursSpeciaux'>, plats: PlatCommandable[], iso: string, now = new Date()) {
   const liste = creneauxDuJour(regles, iso);
   if (iso !== maintenantParis(now).date) return liste;
   return liste.filter((c) => plats.some((p) => platDisponible(p, iso, now, c)));

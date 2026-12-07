@@ -1,8 +1,9 @@
 ---
-import { getReglages } from '../lib/data';
-import { JOURS_LABELS, ORDRE_JOURS } from '../lib/commande';
+import { getClickCollect, getReglages } from '../lib/data';
+import { formaterDate, JOURS_LABELS, ORDRE_JOURS } from '../lib/commande';
 
 const horaires = [...getReglages().horaires].sort((a, b) => ORDRE_JOURS.indexOf(a.jour) - ORDRE_JOURS.indexOf(b.jour));
+const speciaux = getClickCollect().joursSpeciaux.filter((s) => s.plages).sort((a, b) => a.date.localeCompare(b.date));
 ---
 
 <dl class="horaires">
@@ -14,10 +15,24 @@ const horaires = [...getReglages().horaires].sort((a, b) => ORDRE_JOURS.indexOf(
       </div>
     ))
   }
+  {
+    speciaux.map((s) => (
+      <div data-date={s.date} hidden>
+        <dt>{formaterDate(s.date)}</dt>
+        <dd>{s.plages}</dd>
+      </div>
+    ))
+  }
 </dl>
 
 <script>
+  import { ajouterJours, maintenantParis } from '../lib/commande';
   import { chargerHoraires, jourParis } from '../lib/horaires-client';
+  // Dates à horaires spéciaux : annoncées trois semaines et demie avant, retirées une fois passées.
+  const { date } = maintenantParis();
+  document.querySelectorAll<HTMLElement>('.horaires [data-date]').forEach((el) => {
+    el.hidden = el.dataset.date! < date || el.dataset.date! > ajouterJours(date, 25);
+  });
   // Met en avant le jour courant (heure de Paris).
   document.querySelectorAll(`.horaires [data-jour="${jourParis()}"]`).forEach((el) => el.classList.add('aujourdhui'));
   // Si la fiche Google est reliée, ses horaires (fermetures exceptionnelles comprises) remplacent ceux de l'admin.
@@ -48,6 +63,9 @@ const horaires = [...getReglages().horaires].sort((a, b) => ORDRE_JOURS.indexOf(
   }
   dt {
     font-weight: 500;
+  }
+  [data-date] dt::first-letter {
+    text-transform: uppercase;
   }
   dd {
     margin: 0;

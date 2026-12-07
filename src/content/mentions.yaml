@@ -1,4 +1,15 @@
-raisonSociale: ''
-siret: ''
-responsable: ''
-hebergeur: Cloudflare, Inc. — 101 Townsend Street, San Francisco, CA 94107, USA
+raisonSociale: GATACO (Boucherie Villenière)
+formeJuridique: EURL au capital de 10 000 €
+siret: 883 747 008 00018
+rcs: RCS Bobigny 883 747 008
+tva: FR79883747008
+responsable: Christelle Galiazzo, gérante
+mediateur: |-
+  Conformément aux dispositions du Code de la consommation concernant « le processus de médiation des litiges de la consommation », après nous avoir sollicités et à défaut de réponse vous satisfaisant, vous avez la possibilité de recourir gratuitement à une procédure de médiation de la consommation auprès de :
+  CM2C
+  49 rue de Ponthieu
+  75008 Paris
+  Tél. : 01 89 47 00 14
+  Site internet : https://www.cm2c.net/declarer-un-litige.php
+  Mail : litiges@cm2c.net
+hebergeur: Cloudflare, Inc. — 101 Townsend Street, San Francisco, CA 94107, USA — +1 888 993 5273

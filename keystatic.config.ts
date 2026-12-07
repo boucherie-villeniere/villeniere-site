@@ -217,6 +217,22 @@ export default config({
             itemLabel: (p) => `${p.fields.jour.value} : ${p.fields.creneaux.elements.map((c) => c.value).join(', ') || 'aucun'}`,
           },
         ),
+        joursSpeciaux: fields.array(
+          fields.object({
+            date: fields.date({ label: 'Date', validation: { isRequired: true } }),
+            plages: fields.text({ label: 'Horaires d’ouverture', description: 'Ex. « 9h - 13h ». Affichés sur le site avec les horaires de la boutique.' }),
+            creneaux: fields.array(fields.text({ label: 'Créneau (ex. 11h – 12h)' }), {
+              label: 'Créneaux de retrait de cette date',
+              description: 'Remplacent tous les autres créneaux. Aucun créneau : pas de retrait ce jour-là.',
+              itemLabel: (p) => p.value,
+            }),
+          }),
+          {
+            label: 'Dates à horaires spéciaux (24 et 31 décembre…)',
+            description: 'Change les horaires affichés et les créneaux de retrait pour une seule date.',
+            itemLabel: (p) => `${p.fields.date.value ?? ''} : ${p.fields.plages.value}`,
+          },
+        ),
         heureLimite: fields.integer({
           label: 'Heure limite de commande la veille',
           description: 'Ex. 18 = on peut commander jusqu’à 18h pour un retrait le lendemain.',
@@ -307,7 +323,7 @@ export default config({
         rcs: fields.text({ label: 'Immatriculation', description: 'Ex. « RCS Bobigny 123 456 789 ».' }),
         tva: fields.text({ label: 'Numéro de TVA intracommunautaire', description: 'Commence par FR.' }),
         responsable: fields.text({ label: 'Responsable de la publication', description: 'Prénom et nom.' }),
-        mediateur: fields.text({ label: 'Médiateur de la consommation', description: 'Nom, adresse et site du médiateur auquel l’entreprise adhère.', multiline: true }),
+        mediateur: fields.text({ label: 'Médiateur de la consommation', description: 'Texte complet fourni par le médiateur, avec ses coordonnées. Affiché tel quel.', multiline: true }),
         hebergeur: fields.text({ label: 'Hébergeur', defaultValue: 'Cloudflare, Inc. — 101 Townsend Street, San Francisco, CA 94107, USA' }),
       },
     }),

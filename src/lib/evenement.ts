@@ -181,6 +181,7 @@ export function reglesEvenement(t: TempsFort, cc: ClickCollect): ReglesRetrait {
     joursRetrait: cc.joursRetrait,
     creneaux: cc.creneaux,
     creneauxParJour: cc.creneauxParJour,
+    joursSpeciaux: cc.joursSpeciaux,
     heureLimite: cc.heureLimite,
     joursAvance: cc.joursAvance,
     fermetures: cc.fermetures,

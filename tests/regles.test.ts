@@ -1,7 +1,7 @@
 // Règles de dates et de montants : `npm test`.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ajouterJours, arrhesPayablesEnLigne, emailValide, plafonnerArrhes } from '../src/lib/commande';
+import { ajouterJours, arrhesPayablesEnLigne, creneauxDuJour, emailValide, plafonnerArrhes } from '../src/lib/commande';
 import { limiteArrhes, rappelDu, relanceDue } from '../src/lib/echeances';
 
 /** Jours où le client est relancé, si chaque relance part bien. */
@@ -55,6 +55,13 @@ test('en ligne : les arrhes seulement, jamais la commande entière', () => {
   assert.equal(arrhesPayablesEnLigne(27.9, [{ total: 27.9 }]), false);
   assert.equal(arrhesPayablesEnLigne(30, [{ total: 12 }]), false);
   assert.equal(arrhesPayablesEnLigne(30, [{ total: 0, sansEstimation: true }]), true);
+});
+
+test('créneaux : la date spéciale passe avant le jour de la semaine', () => {
+  const r = { creneaux: ['a', 'b'], creneauxParJour: [{ jour: 'jeu' as const, creneaux: ['c'] }], joursSpeciaux: [{ date: '2026-12-24', creneaux: ['d'] }] };
+  assert.deepEqual(creneauxDuJour(r, '2026-12-24'), ['d']);
+  assert.deepEqual(creneauxDuJour(r, '2026-12-17'), ['c']);
+  assert.deepEqual(creneauxDuJour(r, '2026-12-23'), ['a', 'b']);
 });
 
 test('adresse e-mail', () => {

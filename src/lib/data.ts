@@ -132,6 +132,7 @@ export interface ClickCollect {
   joursRetrait: Jour[];
   creneaux: string[];
   creneauxParJour: { jour: Jour; creneaux: string[] }[];
+  joursSpeciaux: { date: string; plages: string; creneaux: string[] }[];
   heureLimite: number;
   joursAvance: number;
   fermetures: string[];
@@ -181,7 +182,9 @@ export const getClickCollect = () => {
   return {
     ...c,
     creneaux: c.creneaux ?? [],
-    creneauxParJour: (c.creneauxParJour ?? []).map((e) => ({ jour: e.jour, creneaux: e.creneaux ?? [] })), fermetures: (c.fermetures ?? []).filter(Boolean),
+    creneauxParJour: (c.creneauxParJour ?? []).map((e) => ({ jour: e.jour, creneaux: e.creneaux ?? [] })),
+    joursSpeciaux: (c.joursSpeciaux ?? []).filter((e) => e?.date).map((e) => ({ date: e.date, plages: e.plages ?? '', creneaux: e.creneaux ?? [] })),
+    fermetures: (c.fermetures ?? []).filter(Boolean),
     joursRetrait: c.joursRetrait ?? [],
   };
 };
