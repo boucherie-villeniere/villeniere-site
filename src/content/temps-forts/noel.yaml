@@ -281,7 +281,7 @@ carte:
           personnesMin: 3
           personnesMax: 8
           poids: 0.3
-          farce: true
+          farce: false
           accompagnement: false
           avecSauce: true
           allergenes: []
