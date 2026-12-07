@@ -80,10 +80,10 @@ const texteEmail = <G extends keyof TextesEmails>(groupe: G, champ: keyof (typeo
     defaultValue: TEXTES_DEFAUT[groupe][champ] as string,
     validation: {
       isRequired: estIndispensable(champ),
-      // L'annonce de l'appel sert aussi sur le site, où rien ne remplace les crochets.
+      // Phrases affichées sur le site, où rien ne remplace les crochets.
       pattern:
-        champ === 'appel'
-          ? { regex: /^[^[\]]*$/, message: 'Pas de mot entre crochets dans cette phrase : elle est aussi affichée sur le site.' }
+        champ === 'appel' || champ === 'indesirables'
+          ? { regex: /^[^[\]]*$/, message: 'Pas de mot entre crochets dans cette phrase : elle est affichée sur le site.' }
           : { regex: MOTS_VALIDES, message: 'Un mot entre crochets n’est pas reconnu. Utilisables : [nom], [date], [créneau], [montant], [date limite], [téléphone], [occasion].' },
     },
   });
@@ -349,8 +349,9 @@ export default config({
             bonjour: texteEmail('commun', 'bonjour', 'Salutation'),
             appel: texteEmail('commun', 'appel', 'Produits au poids : annonce de l’appel', 'Affichée aussi sur le site pendant la commande : n’y mettez pas de mot entre crochets.', true),
             pesee: texteEmail('commun', 'pesee', 'Produits au poids : note sous le total'),
+            indesirables: texteEmail('commun', 'indesirables', 'Sur le site : e-mail à surveiller', 'Affichée à la fin de la commande et sur la page de paiement des arrhes, pas dans les e-mails.', true),
           },
-          { label: 'Phrases communes à tous les e-mails' },
+          { label: 'Phrases communes' },
         ),
       },
     }),

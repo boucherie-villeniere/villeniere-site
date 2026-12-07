@@ -16,7 +16,7 @@ export interface TextesEmails {
   validation: TexteEmail;
   rappel: TexteEmail & { arrhes?: string };
   arrhes: { demande?: string; enLigne?: string; enBoutique?: string; solde?: string; bouton?: string; dejaPaye?: string };
-  commun: { bonjour?: string; appel?: string; pesee?: string };
+  commun: { bonjour?: string; appel?: string; pesee?: string; indesirables?: string };
 }
 
 /** Textes d'origine : proposés dans l'admin, et repris si un texte indispensable manque. */
@@ -69,6 +69,7 @@ export const TEXTES_DEFAUT = {
     bonjour: 'Bonjour [nom],',
     appel: 'Pour les produits au poids, nous vous appellerons avant de les préparer, afin de confirmer les quantités avec vous.',
     pesee: '* au poids : le montant exact est ajusté à la pesée',
+    indesirables: 'Vous allez recevoir un e-mail de confirmation. Pensez à regarder dans vos indésirables.',
   },
 } satisfies TextesEmails;
 

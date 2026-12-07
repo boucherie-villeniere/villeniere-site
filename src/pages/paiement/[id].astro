@@ -53,6 +53,7 @@ if (c && Astro.request.method === 'POST' && peutPayerEnLigne(c)) {
 
 if (!c) Astro.response.status = 404;
 const montant = c && montantArrhes(c);
+const { appel, indesirables } = getTextesEmails().commun;
 const payable = !!c && peutPayerEnLigne(c);
 const titre = !c ? 'Commande introuvable' : c.statut === 'annulee' ? 'Commande annulée' : c.arrhesRecues ? 'Votre commande est validée' : c.statut === 'a-preparer' && montant ? 'Régler vos arrhes' : 'Votre commande';
 ---
@@ -87,6 +88,7 @@ const titre = !c ? 'Commande introuvable' : c.statut === 'annulee' ? 'Commande a
                 <p class="pa-note">Paiement sécurisé par Stripe. Vous pouvez aussi régler en boutique.</p>
               </form>
             )}
+            {c.email && indesirables && <p><strong>{indesirables}</strong></p>}
             <div class="pa-recap">
               <p>
                 Retrait le <strong>{formaterDate(c.date)}</strong>, {c.creneau}
@@ -101,7 +103,7 @@ const titre = !c ? 'Commande introuvable' : c.statut === 'annulee' ? 'Commande a
                 ))}
               </ul>
               <p>Total estimé : <strong>{libelleTotal(c.lignes)}</strong></p>
-              {aAppeler(c) && <p>{getTextesEmails().commun.appel}</p>}
+              {aAppeler(c) && <p>{appel}</p>}
             </div>
           </>
         )

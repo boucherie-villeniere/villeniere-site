@@ -106,6 +106,7 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
         regles={reglesEvenement(t, cc)}
         mentionPaiement={arrhes || cc.mentionPaiement}
         messageAppel={getTextesEmails().commun.appel}
+        messageEmail={getTextesEmails().commun.indesirables}
         arrhes={!!arrhes}
         montantArrhes={t.carte?.commande?.montantArrhes}
       />

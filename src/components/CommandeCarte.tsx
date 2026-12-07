@@ -18,6 +18,8 @@ interface Props {
   mentionPaiement?: string;
   /** Annoncé dès qu'un produit au poids est commandé : on ne coupe rien avant d'avoir eu le client au téléphone. */
   messageAppel?: string;
+  /** L'e-mail de confirmation peut arriver dans les indésirables. */
+  messageEmail?: string;
   /** Des arrhes valident la commande : la confirmation ne la présente pas comme définitive. */
   arrhes?: boolean;
   montantArrhes?: number | null;
@@ -42,7 +44,7 @@ const SANS_FARCE = -1;
 const CHOIX_MAX = 8;
 const ETAPES = ['Votre panier', 'Retrait', 'Coordonnées'];
 
-export default function CommandeCarte({ evenement, nom, produits, farces, regles, mentionPaiement, messageAppel, arrhes, montantArrhes, adresse }: Props) {
+export default function CommandeCarte({ evenement, nom, produits, farces, regles, mentionPaiement, messageAppel, messageEmail, arrhes, montantArrhes, adresse }: Props) {
   const dates = useMemo(() => datesDeRetrait(regles, produits), [regles, produits]);
   const ouverte = dates.length > 0;
   const cle = `commande-carte-${evenement}`;
@@ -458,6 +460,11 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
                 {etat.pesee && !etat.total.includes('à la pesée') && ', ajusté à la pesée'}. {mentionPaiement}
               </p>
               {etat.pesee && <p>{messageAppel}</p>}
+              {arrhes && messageEmail && (
+                <p>
+                  <strong>{messageEmail}</strong>
+                </p>
+              )}
               {etat.lienArrhes && (
                 <p>
                   <a className="bouton bouton--or" href={etat.lienArrhes}>
