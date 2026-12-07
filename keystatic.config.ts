@@ -98,7 +98,7 @@ export default config({
             jour: fields.select({ label: 'Jour', options: JOURS, defaultValue: 'lun' }),
             plages: fields.text({ label: 'Horaires', description: 'Ex. « 8h30 – 13h / 15h30 – 19h30 » ou « Fermé »' }),
           }),
-          { label: 'Horaires d’ouverture', itemLabel: (p) => `${p.fields.jour.value} : ${p.fields.plages.value}` },
+          { label: 'Horaires d’ouverture', description: 'Horaires de toutes les semaines. Pour une seule date (24 ou 31 décembre…) : écran « Jours & horaires de retrait », tout en haut.', itemLabel: (p) => `${p.fields.jour.value} : ${p.fields.plages.value}` },
         ),
         adresse: fields.text({ label: 'Adresse', validation: { isRequired: true } }),
         codePostal: fields.text({ label: 'Code postal', validation: { isRequired: true } }),
@@ -186,6 +186,26 @@ export default config({
             'Dates de retrait et date limite de Noël : dans Noël & temps forts → Noël → Commande en ligne.',
           ),
         ),
+        joursSpeciaux: fields.array(
+          fields.object({
+            date: fields.date({ label: 'Date', validation: { isRequired: true } }),
+            plages: fields.text({ label: 'Horaires d’ouverture', description: 'Ex. « 9h - 13h ». Affichés sur le site avec les horaires de la boutique.' }),
+            creneaux: fields.array(fields.text({ label: 'Créneau (ex. 11h – 12h)' }), {
+              label: 'Créneaux de retrait de cette date',
+              description: 'Remplacent tous les autres créneaux. Aucun créneau : pas de retrait ce jour-là.',
+              itemLabel: (p) => p.value,
+            }),
+          }),
+          {
+            label: 'Dates à horaires spéciaux (24 et 31 décembre…)',
+            description: 'Change les horaires affichés et les créneaux de retrait pour une seule date.',
+            itemLabel: (p) => `${p.fields.date.value ?? ''} : ${p.fields.plages.value}`,
+          },
+        ),
+        fermetures: fields.array(fields.date({ label: 'Date' }), {
+          label: 'Jours de fermeture exceptionnelle',
+          itemLabel: (p) => p.value ?? '',
+        }),
         actif: fields.checkbox({
           label: 'Commandes en ligne ouvertes',
           description: 'Décochez pour suspendre toutes les commandes, Noël compris (vacances, rupture…).',
@@ -217,22 +237,6 @@ export default config({
             itemLabel: (p) => `${p.fields.jour.value} : ${p.fields.creneaux.elements.map((c) => c.value).join(', ') || 'aucun'}`,
           },
         ),
-        joursSpeciaux: fields.array(
-          fields.object({
-            date: fields.date({ label: 'Date', validation: { isRequired: true } }),
-            plages: fields.text({ label: 'Horaires d’ouverture', description: 'Ex. « 9h - 13h ». Affichés sur le site avec les horaires de la boutique.' }),
-            creneaux: fields.array(fields.text({ label: 'Créneau (ex. 11h – 12h)' }), {
-              label: 'Créneaux de retrait de cette date',
-              description: 'Remplacent tous les autres créneaux. Aucun créneau : pas de retrait ce jour-là.',
-              itemLabel: (p) => p.value,
-            }),
-          }),
-          {
-            label: 'Dates à horaires spéciaux (24 et 31 décembre…)',
-            description: 'Change les horaires affichés et les créneaux de retrait pour une seule date.',
-            itemLabel: (p) => `${p.fields.date.value ?? ''} : ${p.fields.plages.value}`,
-          },
-        ),
         heureLimite: fields.integer({
           label: 'Heure limite de commande la veille',
           description: 'Ex. 18 = on peut commander jusqu’à 18h pour un retrait le lendemain.',
@@ -244,10 +248,6 @@ export default config({
           description: 'Ne concerne pas Noël, qui a ses propres dates.',
           defaultValue: 7,
           validation: { min: 1, max: 30 },
-        }),
-        fermetures: fields.array(fields.date({ label: 'Date' }), {
-          label: 'Jours de fermeture exceptionnelle',
-          itemLabel: (p) => p.value ?? '',
         }),
         mentionPaiement: fields.text({
           label: 'Click & collect : mention paiement',
