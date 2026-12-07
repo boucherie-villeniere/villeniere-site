@@ -78,17 +78,17 @@ const titre = !c ? 'Commande introuvable' : c.statut === 'annulee' ? 'Commande a
             ) : (
               montant && c.statut === 'a-preparer' && (
                 <p>
-                  <strong>Votre commande n’est pas encore validée.</strong> Pour la valider, réglez <strong>{formaterPrix(montant)} d’arrhes</strong> au plus tard le {formaterDate(limiteArrhesDe(c))}{payable ? '. Le solde se règle au retrait.' : ', en boutique.'}
+                  <strong>{formaterPrix(montant)} d’arrhes</strong> valident votre commande, au plus tard le {formaterDate(limiteArrhesDe(c))}{payable ? '. Le solde se règle au retrait.' : ', à régler en boutique.'}
                 </p>
               )
             )}
             {payable && (
               <form method="post">
                 <button class="bouton bouton--or" type="submit">Payer {formaterPrix(montant!)} par carte</button>
-                <p class="pa-note">Paiement sécurisé par Stripe.{c.email && indesirables && <><br />{indesirables}</>}</p>
+                <p class="pa-note">Paiement sécurisé par Stripe.</p>
               </form>
             )}
-            {!payable && c.email && indesirables && <p><strong>{indesirables}</strong></p>}
+            {c.email && indesirables && <p><strong>{indesirables}</strong></p>}
             <div class="pa-recap">
               <p>
                 Retrait le <strong>{formaterDate(c.date)}</strong>, {c.creneau}
