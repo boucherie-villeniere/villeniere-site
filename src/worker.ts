@@ -1,6 +1,7 @@
 // Point d'entrée du Worker Cloudflare : le site Astro (fetch) + les tâches
 // planifiées (scheduled, tous les quarts d'heure, voir "triggers" dans wrangler.jsonc) :
-// rappels une heure avant le retrait, récapitulatif de 8 h, relances d'arrhes de 10 h.
+// rappels une heure avant le retrait, récapitulatif de 8 h, relances d'arrhes de 10 h,
+// sauvegarde des commandes à venir à 20 h.
 import { handle } from '@astrojs/cloudflare/handler';
 import { ADMIN } from './lib/acces';
 import { ajouterJours, maintenantParis } from './lib/commande';
@@ -10,12 +11,15 @@ import { getClickCollect, getReglages, pagesVisibles } from './lib/data';
 import { envoyerEmail } from './lib/emails';
 import { jourDeRetrait, recapDuJour } from './lib/recap';
 import { rappelDu, relanceDue } from './lib/echeances';
-import { commandesEntre, commandesSansArrhes, noterRelance, purgerCommandes } from './lib/stockage';
+import { sauvegarde } from './lib/sauvegarde';
+import { commandesEntre, commandesSansArrhes, noterRelance, purgerCommandes, trierParCreneau } from './lib/stockage';
 
 /** Heure (Paris) d'envoi du récapitulatif. */
 const HEURE_RECAP = 8;
 /** Heure (Paris) des relances d'arrhes. */
 const HEURE_RELANCE = 10;
+/** Heure (Paris) de la sauvegarde envoyée à la boutique, après la fermeture. */
+const HEURE_SAUVEGARDE = 20;
 /** Durée de conservation annoncée dans les mentions légales : trois mois après le retrait. */
 const JOURS_CONSERVATION = 90;
 
@@ -40,6 +44,15 @@ async function relancer(env: Env, aujourdhui: string) {
   }
 }
 
+async function sauvegarder(env: Env, date: string) {
+  const cc = getClickCollect();
+  const commandes = (await commandesEntre(env.DB, ajouterJours(date, 1), '9999-12-31')).filter((c) => c.statut !== 'annulee' && c.statut !== 'retiree');
+  if (commandes.length === 0) return;
+  const message = sauvegarde({ date, commandes: trierParCreneau(commandes, cc.creneaux), r: getReglages(), origine: env.SITE_URL });
+  await envoyerEmail(env.RESEND_API_KEY, { ...message, to: cc.emailCommandes, expediteur: env.COMMANDES_EXPEDITEUR });
+  console.info(`[sauvegarde] ${commandes.length} commande(s)`);
+}
+
 export default {
   fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -56,6 +69,7 @@ export default {
 
     ctx.waitUntil(rappeler(env, date, now).catch((e) => console.error('[rappel] échec', e)));
     if (heure === HEURE_RELANCE && debutHeure) ctx.waitUntil(relancer(env, date).catch((e) => console.error('[relance] échec', e)));
+    if (heure === HEURE_SAUVEGARDE && debutHeure) ctx.waitUntil(sauvegarder(env, date).catch((e) => console.error('[sauvegarde] échec', e)));
     if (heure !== HEURE_RECAP || !debutHeure) return;
 
     // Tous les jours, y compris quand la boutique est fermée.

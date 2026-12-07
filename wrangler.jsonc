@@ -21,7 +21,7 @@
   // Commandes click & collect (créée automatiquement au premier déploiement).
   "d1_databases": [{ "binding": "DB", "database_name": "villeniere-commandes" }],
   // Tous les quarts d'heure : rappels avant retrait ; le code y ajoute le
-  // récapitulatif à 8 h et les relances d'arrhes à 10 h (heure de Paris).
+  // récapitulatif à 8 h, les relances d'arrhes à 10 h et la sauvegarde à 20 h (heure de Paris).
   "triggers": { "crons": ["*/15 * * * *"] },
   "observability": { "enabled": true },
   // Ne pas effacer à chaque déploiement les variables saisies dans le tableau de bord.

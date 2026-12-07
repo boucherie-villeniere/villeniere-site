@@ -5,6 +5,7 @@ import { ajouterJours, arrhesPayablesEnLigne, creneauxDuJour, emailValide, plafo
 import { ligneDepuisSlug, produitsCommandables } from '../src/lib/evenement';
 import type { TempsFort } from '../src/lib/data';
 import { completerTextes, MOTS_VALIDES, remplir, TEXTES_DEFAUT } from '../src/lib/textes-emails';
+import { chercher } from '../src/lib/recherche';
 import { limiteArrhes, rappelDu, relanceDue } from '../src/lib/echeances';
 
 /** Jours où le client est relancé, si chaque relance part bien. */
@@ -99,4 +100,19 @@ test('textes des e-mails : vide = masqué, sauf les indispensables', () => {
 test('adresse e-mail', () => {
   assert.ok(emailValide(' nom@exemple.fr '));
   for (const e of ['nom@exemple', 'nom exemple@a.fr', '@a.fr', 'a@b.fr, c@d.fr']) assert.equal(emailValide(e), false);
+});
+
+test('recherche : nom, téléphone ou numéro de commande', () => {
+  const base = [
+    { numero: 1001, nom: 'Hélène Dupont-Martin', telephone: '06 12 34 56 78', email: 'helene@exemple.fr' },
+    { numero: 1002, nom: 'Nadia Benali', telephone: '+33 7 98 10 01 22', email: null },
+    { numero: null, nom: 'Nguyen', telephone: '0033612000000', email: null },
+  ];
+  const noms = (q: string) => chercher(base, q).map((c) => c.nom.split(' ')[0]);
+  for (const q of ['helene', 'DUPONT', 'martin hélène', 'helene@exemple', '0612345678', '+33 6 12 34', '06.12.34.56.78', '5678']) assert.deepEqual(noms(q), ['Hélène'], q);
+  for (const q of ['1002', 'n° 1002', 'n°1002', 'N 1002', '#1002', 'Commande n° 1002', 'n', 'na', '07 98']) assert.ok(noms(q).includes('Nadia'), q);
+  // Le numéro exact passe avant un téléphone qui contient les mêmes chiffres.
+  assert.deepEqual(noms('1001'), ['Hélène', 'Nadia']);
+  assert.deepEqual(noms('nguyen'), ['Nguyen']);
+  for (const q of ['', '  ', 'n°', '12', '°', 'zzz', '%']) assert.deepEqual(noms(q), [], q);
 });

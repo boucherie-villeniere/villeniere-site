@@ -13,8 +13,9 @@ import { envoyerRelance, envoyerValidation } from '../lib/courriers';
 import { fermerPaiement } from '../lib/paiements';
 import { getClickCollect, getTempsForts } from '../lib/data';
 import { uniteAffichee } from '../lib/recap';
+import { chercher } from '../lib/recherche';
 import { envoyerSms, messagePrete, smsAutomatique } from '../lib/sms';
-import { aAppeler, auPoids, changerStatut, changerSuivi, classerAlerte, commandeParId, commandesAPreparer, commandesAVerifier, confirmerQuantites, commandesEntre, commandesSansArrhes, derniereCommande, marquerSmsEnvoye, noterRelance, STATUTS, totauxParFarce, totauxParPlat, totauxParSauce, trierParCreneau, type Statut } from '../lib/stockage';
+import { aAppeler, auPoids, changerStatut, changerSuivi, classerAlerte, commandeParId, commandesAPreparer, commandesAVerifier, confirmerQuantites, commandesEntre, commandesSansArrhes, derniereCommande, marquerSmsEnvoye, noterRelance, STATUTS, toutesLesCommandes, totauxParFarce, totauxParPlat, totauxParSauce, trierParCreneau, type Statut } from '../lib/stockage';
 
 export const prerender = false;
 
@@ -105,6 +106,8 @@ const semaine = Array.from({ length: 7 }, (_, i) => ajouterJours(lundi, i));
 const cc = getClickCollect();
 const vueArrhes = url.searchParams.get('vue') === 'arrhes';
 const vueAppels = url.searchParams.get('vue') === 'appels';
+const recherche = (url.searchParams.get('q') ?? '').trim().slice(0, 80);
+let trouvees: Awaited<ReturnType<typeof toutesLesCommandes>> = [];
 let aVerifier: Awaited<ReturnType<typeof commandesAVerifier>> = [];
 let appels: Awaited<ReturnType<typeof commandesAPreparer>> = [];
 let aRelancer: Awaited<ReturnType<typeof commandesSansArrhes>> = [];
@@ -116,6 +119,7 @@ if (connecte) {
     derniere = (await derniereCommande(env.DB))?.id ?? '';
     commandes = trierParCreneau(await commandesEntre(env.DB, semaine[0], semaine[6]), cc.creneaux);
     aVerifier = await commandesAVerifier(env.DB);
+    if (recherche) trouvees = chercher(await toutesLesCommandes(env.DB), recherche);
     // Les arrhes d'abord : on n'appelle que les clients dont la commande est validée.
     appels = (await commandesAPreparer(env.DB, aujourdhui)).filter((c) => aAppeler(c) && !attendArrhes(c));
     aRelancer = (await commandesSansArrhes(env.DB, aujourdhui)).filter(attendArrhes);
@@ -217,6 +221,10 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
             </div>
           </header>
           <button type="button" id="alerte" class="alerte" hidden></button>
+          <form method="get" action="/commandes" class="recherche" role="search">
+            <input type="search" name="q" value={recherche} maxlength="80" required autocomplete="off" aria-label="Chercher une commande" placeholder="Nom, téléphone ou n° de commande" />
+            <button type="submit">Chercher</button>
+          </form>
 
           <div id="zone">
           {aVerifier.map((c) => (
@@ -230,7 +238,41 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
               <button type="submit" name="suivi" value="alerte:0">C’est réglé</button>
             </form>
           ))}
-          {vueAppels ? (
+          {recherche ? (
+            <main class="detail">
+              <div class="detail-tete">
+                <h1>Recherche : {recherche}</h1>
+                <p>{!erreurBase && <>{pluriel(trouvees.length, 'commande')} · </>}<a href="/commandes">Revenir au planning</a></p>
+              </div>
+              {erreurBase && <p class="erreur">Les commandes n’ont pas pu être chargées. Rechargez la page dans un instant.</p>}
+              {trouvees.length === 0 && !erreurBase && <p class="vide">Aucune commande trouvée. Essayez avec une partie du nom, ou les derniers chiffres du téléphone (quatre au moins).</p>}
+              <ul class="cartes">
+                {trouvees.map((c) => (
+                  <li class:list={['carte', `carte--${c.statut}`, { 'carte--attente': attendArrhes(c) }]}>
+                    <div class="carte-tete">
+                      <div>
+                        {c.evenement && <span class="evenement">{c.evenement}</span>}
+                        <h3>{c.nom}</h3>
+                        {c.numero && <p class="numero">Commande n°&nbsp;{c.numero}</p>}
+                        <a class="tel" href={`tel:${c.telephone.replace(/\s/g, '')}`}>{c.telephone}</a>
+                      </div>
+                      {attendArrhes(c) ? <span class="statut statut--attente">Sans arrhes</span> : <span class:list={['statut', `statut--${c.statut}`]}>{STATUTS[c.statut]}</span>}
+                    </div>
+                    <p class="retrait">Retrait : {fmt(c.date, { weekday: 'long', day: 'numeric', month: 'long' })}, {c.creneau}</p>
+                    <ul class="lignes">
+                      {c.lignes.map((l) => (
+                        <li>
+                          <span><strong>{l.quantite} ×</strong> {l.nom}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {c.remarque && <p class="remarque"><strong>Commentaire du client :</strong> {c.remarque}</p>}
+                    <p class="ouvrir"><a href={`?jour=${c.date}#${c.id}`}>Ouvrir dans le planning →</a></p>
+                  </li>
+                ))}
+              </ul>
+            </main>
+          ) : vueAppels ? (
             <main class="detail">
               <div class="detail-tete">
                 <h1>Clients à appeler</h1>
@@ -720,6 +762,38 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
     text-decoration-color: var(--ligne);
     text-underline-offset: 4px;
     cursor: pointer;
+  }
+
+  .recherche {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .recherche input {
+    flex: 1;
+    min-width: 0;
+    max-width: 420px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid var(--ligne);
+    border-radius: 999px;
+    background: var(--blanc);
+    /* 16 px au moins : sinon l'iPhone zoome sur le champ. */
+    font: 1rem/1.2 var(--corps);
+  }
+  .recherche button {
+    min-height: 44px;
+    padding: 8px 18px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--anthracite);
+    color: var(--blanc);
+    font: 500 0.9rem/1.2 var(--corps);
+    cursor: pointer;
+  }
+  .ouvrir {
+    margin: 12px 0 0;
+    font-weight: 500;
   }
 
   /* Semaine */

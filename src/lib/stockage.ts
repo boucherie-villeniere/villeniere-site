@@ -265,6 +265,13 @@ export async function commandesEntre(db: D1Database, du: string, au: string) {
   return results.map(versObjet);
 }
 
+/** Toutes les commandes conservées, de la dernière reçue à la plus ancienne (recherche du planning). */
+export async function toutesLesCommandes(db: D1Database) {
+  await preparer(db);
+  const { results } = await db.prepare('SELECT * FROM commandes ORDER BY cree_le DESC').all<Ligne>();
+  return results.map(versObjet);
+}
+
 /** Dernière commande reçue : la tablette de la boutique compare pour sonner à chaque nouvelle. */
 export async function derniereCommande(db: D1Database) {
   await preparer(db);

@@ -29,6 +29,12 @@ export const paragraphesHtml = (texte = '', style = '') =>
     .map((p) => `<p style="margin:0 0 14px;${style}">${echapper(p).replace(/\n/g, '<br>')}</p>`)
     .join('');
 
+const enBase64 = (texte: string) => {
+  let binaire = '';
+  for (const o of new TextEncoder().encode(texte)) binaire += String.fromCharCode(o);
+  return btoa(binaire);
+};
+
 /** Version texte : sans elle, beaucoup de messageries classent le message en indésirable. */
 export const versTexte = (html: string) =>
   html
@@ -51,7 +57,7 @@ export const versTexte = (html: string) =>
 
 export async function envoyerEmail(
   cle: string | undefined,
-  { to, sujet, html, replyTo, expediteur }: { to: string; sujet: string; html: string; replyTo?: string; expediteur?: string },
+  { to, sujet, html, replyTo, expediteur, fichier }: { to: string; sujet: string; html: string; replyTo?: string; expediteur?: string; fichier?: { nom: string; texte: string } },
 ) {
   if (!cle) {
     if (import.meta.env.PROD) throw new Error('RESEND_API_KEY absente : e-mail non envoyé');
@@ -70,6 +76,7 @@ export async function envoyerEmail(
       html,
       text: versTexte(html),
       ...(replyTo ? { reply_to: replyTo } : {}),
+      ...(fichier ? { attachments: [{ filename: fichier.nom, content: enBase64(fichier.texte) }] } : {}),
     }),
   };
   // Trop d'envois à la seconde ou panne passagère : deux nouveaux essais.
