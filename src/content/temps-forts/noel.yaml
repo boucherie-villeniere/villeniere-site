@@ -24,7 +24,7 @@ texte: >-
   Commandez en ligne, en boutique ou par téléphone.
 bouton:
   texte: Voir le menu de Noël
-  lien: /noel#carte
+  lien: /noel
 ordre: 1
 carte:
   titre: Passez vos commandes pour les fêtes !

@@ -27,7 +27,7 @@ const itineraire = `https://www.google.com/maps/dir/?api=1&destination=${encodeU
         <div class="hero-actions" data-reveal style="--i:4">
           {
             getTempsFortsCommandables().map((t) => (
-              <a class="bouton bouton--or" href={`/${t.slug}#carte`} data-temps-fort={t.slug} data-debut={t.debut ?? ''} data-fin={t.fin ?? ''} hidden>
+              <a class="bouton bouton--or" href={`/${t.slug}`} data-temps-fort={t.slug} data-debut={t.debut ?? ''} data-fin={t.fin ?? ''} hidden>
                 Commander pour {t.nom} <span class="fleche" aria-hidden="true">→</span>
               </a>
             ))
