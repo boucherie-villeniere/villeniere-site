@@ -1,0 +1,159 @@
+/* Visuels du menu pour les réseaux sociaux, dessinés à 540 px de large. */
+.vignette {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.vignette > div {
+  overflow: hidden;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+}
+.vignette button {
+  font: 500 0.82rem/1 var(--corps);
+  padding: 10px 16px;
+  border: 1px solid var(--or);
+  border-radius: 999px;
+  background: var(--blanc);
+  color: var(--anthracite);
+  cursor: pointer;
+}
+.vignette button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.visuel {
+  position: relative;
+  /* Jamais comprimé : même découpage sur téléphone et sur ordinateur. */
+  flex: none;
+  width: 540px;
+  background: #fff;
+  color: var(--anthracite);
+  overflow: hidden;
+}
+/* En story, Instagram recouvre le haut et le bas : le texte reste au milieu. */
+.visuel--story {
+  height: 960px;
+  --haut: 132px;
+  --bas: 172px;
+}
+.visuel--publication {
+  height: 675px;
+  --haut: 44px;
+  --bas: 46px;
+}
+.visuel-logo {
+  position: absolute;
+  top: var(--haut);
+  left: 50%;
+  width: 150px;
+  transform: translateX(-50%);
+}
+.visuel-contenu {
+  position: absolute;
+  inset: calc(var(--haut) + 50px) 46px var(--bas);
+  overflow: hidden;
+  font-size: var(--taille);
+  line-height: 1.25;
+}
+.visuel-contenu--centre {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+}
+#pages .visuel .cm-titre {
+  margin: 0.75em 0 0.45em;
+  font-size: 1.75em;
+}
+#pages .visuel .cm-titre:first-child {
+  margin-top: 0;
+}
+#pages .visuel :is(.cm-titre, .cm-intertitre, .cm-intro, .cm-note, .cm-pied) {
+  text-wrap: balance;
+}
+#pages .visuel .cm-ligne {
+  padding: 0.26em 0;
+}
+#pages .visuel .cm-detail {
+  display: block;
+}
+#pages .visuel .cm-prix {
+  font-size: 1.2em;
+}
+#pages .visuel .cm-variantes,
+#pages .visuel .cm-entetes {
+  grid-template-columns: 1fr repeat(var(--n), 4.9em);
+  column-gap: 0.3em;
+}
+#pages .visuel .cm-variantes .cm-prix {
+  font-size: 1.05em;
+}
+#pages .visuel .cm-entete {
+  font-size: 0.8em;
+}
+#pages .visuel .cm-encadres {
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7em;
+  margin: 0.5em 0 0.8em;
+}
+#pages .visuel .cm-encadre {
+  padding: 0.7em;
+}
+#pages .visuel .cm-encadre img {
+  height: 4em;
+}
+#pages .visuel .cm-pied {
+  margin-top: 1em;
+}
+
+/* Première et dernière image, sur fond sombre */
+.visuel--sombre {
+  background: var(--anthracite);
+  color: var(--papier);
+}
+.visuel-centre {
+  position: absolute;
+  inset: var(--haut) 56px var(--bas);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  text-align: center;
+}
+.visuel-centre p,
+.visuel-centre h2 {
+  margin: 0;
+}
+.visuel-centre h2 {
+  font: italic 500 46px/1.12 var(--titre);
+  text-wrap: balance;
+  color: var(--papier);
+}
+.visuel-centre > img:first-child {
+  width: 270px;
+}
+.visuel-illu {
+  width: 170px;
+}
+.visuel-texte {
+  font-size: 20px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.visuel-adresse {
+  padding: 14px 22px;
+  border: 1.5px solid var(--or);
+  font: italic 500 29px/1.2 var(--titre);
+  color: var(--or);
+  white-space: nowrap;
+}
+.visuel-petit {
+  font-size: 16px;
+  line-height: 1.4;
+  text-wrap: balance;
+  color: #cfc8bb;
+}
+.visuel-flocon {
+  position: absolute;
+}

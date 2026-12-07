@@ -3,11 +3,14 @@
 // même mot de passe que le planning (/commandes), page non publique.
 // Les blocs de la carte sont répartis automatiquement sur les pages ;
 // « Livret » imprime 2 pages A5 par feuille A4, dans l'ordre de pliage.
+// « Story » et « Publication » en font des images pour les réseaux sociaux.
 import { env } from 'cloudflare:workers';
 import QRCode from 'qrcode';
 import '../../../styles/global.css';
+import '../../../styles/menu-reseaux.css';
 import CarteMenu from '../../../components/CarteMenu.astro';
-import { COOKIE, connecteAdmin, jetonValide } from '../../../lib/acces';
+import { ADMIN, COOKIE, connecteAdmin, jetonValide } from '../../../lib/acces';
+import { formaterDate } from '../../../lib/commande';
 import { getReglages, getTempsForts } from '../../../lib/data';
 
 export const prerender = false;
@@ -17,7 +20,11 @@ const autorise =
   import.meta.env.DEV ||
   (await jetonValide(env.COMMANDES_MOT_DE_PASSE, Astro.cookies.get(COOKIE)?.value)) ||
   (await connecteAdmin(Astro.cookies.get('keystatic-gh-access-token')?.value, import.meta.env.PUBLIC_KEYSTATIC_GITHUB_REPO));
-if (!autorise) return Astro.redirect('/keystatic', 302);
+if (!autorise) {
+  // La connexion à l'admin n'est connue que sur son adresse : on y retente avant de la demander.
+  const ici = new URL(Astro.request.url);
+  return Astro.redirect(/(^|\.)boucherie-villeniere\.fr$/.test(ici.hostname) ? ADMIN + ici.pathname + ici.search : '/keystatic', 302);
+}
 const t = getTempsForts().find((x) => x.slug === Astro.params.slug && (x.carte?.rubriques ?? []).length > 0);
 if (!t) return Astro.redirect('/commandes', 302);
 Astro.response.headers.set('Cache-Control', 'no-store');
@@ -25,11 +32,22 @@ Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 
 const r = getReglages();
 const carte = t.carte!;
-const lienParDefaut = carte.commande?.actif ? `/${t.slug}#carte` : '/commander';
+const lienParDefaut = carte.commande?.actif ? `/${t.slug}` : '/commander';
 const lienQR = new URL(carte.lienQR?.trim() || lienParDefaut, Astro.site).href;
 const qr = await QRCode.toString(lienQR, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#8a6a32', light: '#0000' } });
 const lienAffiche = lienQR.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 const flocons = t.decor === 'flocons';
+const dateLimite = carte.commande?.actif && carte.commande.dateLimite;
+const floconsVisuel = [
+  [9, 9, 34, 1],
+  [25, 8, 18, 3],
+  [79, 7, 24, 2],
+  [87, 13, 32, 1],
+  [8, 84, 24, 2],
+  [20, 91, 32, 1],
+  [76, 90, 20, 3],
+  [88, 82, 30, 1],
+];
 ---
 
 <!doctype html>
@@ -50,15 +68,23 @@ const flocons = t.decor === 'flocons';
   <body>
     <div class="outils">
       <div class="outils-texte">
-        <strong>Menu à imprimer</strong>
+        <strong>Menu</strong>
         <span id="infos">Mise en page…</span>
       </div>
       <div class="outils-boutons" role="group" aria-label="Format">
+        <span class="outils-groupe">Imprimer</span>
         <button type="button" class="format actif" data-format="a5">Pages A5</button>
         <button type="button" class="format" data-format="livret">Livret (A4 plié)</button>
-        <button type="button" class="imprimer" onclick="window.print()">Imprimer / Enregistrer en PDF</button>
+        <span class="outils-groupe">Réseaux sociaux</span>
+        <button type="button" class="format" data-format="story">Story</button>
+        <button type="button" class="format" data-format="publication">Publication</button>
+        <button type="button" class="imprimer" data-pour="impression" onclick="window.print()">Imprimer / Enregistrer en PDF</button>
+        <button type="button" class="imprimer" data-pour="reseaux" id="exporter" disabled hidden>Télécharger les images</button>
       </div>
-      <p class="outils-aide">
+      <p class="outils-aide" data-pour="reseaux" hidden>
+        Images prêtes à publier, dans l’ordre. Publication : à mettre ensemble, en carrousel. Story : une image par story ; ajoutez le sticker « Lien » vers <code>{lienAffiche}</code> sur la dernière.
+      </p>
+      <p class="outils-aide" data-pour="impression">
         Dans la fenêtre d’impression : <em>Destination « Enregistrer au format PDF »</em>, marges <em>Aucune</em>, <em>Graphiques d’arrière-plan</em> cochés.
         En mode Livret : recto-verso, retourner sur le bord court. QR code → <code>{lienAffiche}</code>
       </p>
@@ -137,7 +163,63 @@ const flocons = t.decor === 'flocons';
       </div>
     </template>
 
+    <!-- Gabarits des images pour les réseaux sociaux -->
+    <template id="tpl-visuel">
+      <section class="visuel">
+        <div class="cadre" aria-hidden="true">
+          <img class="coin coin--hg" src="/brand/noel/coin.svg" alt="" />
+          <img class="coin coin--hd" src="/brand/noel/coin.svg" alt="" />
+          <img class="coin coin--bd" src="/brand/noel/coin.svg" alt="" />
+          <img class="coin coin--bg" src="/brand/noel/coin.svg" alt="" />
+        </div>
+        <img class="visuel-logo" src="/brand/logo.svg" alt="" />
+        <div class="visuel-contenu carte-menu carte-menu--impression"></div>
+      </section>
+    </template>
+
+    <template id="tpl-visuel-couverture">
+      <section class="visuel visuel--sombre">
+        <div class="cadre" aria-hidden="true">
+          <img class="coin coin--hg" src="/brand/noel/coin.svg" alt="" />
+          <img class="coin coin--hd" src="/brand/noel/coin.svg" alt="" />
+          <img class="coin coin--bd" src="/brand/noel/coin.svg" alt="" />
+          <img class="coin coin--bg" src="/brand/noel/coin.svg" alt="" />
+        </div>
+        {flocons && floconsVisuel.map(([x, y, s, f]) => <img class="visuel-flocon" src={`/brand/noel/flocon-${f}.svg`} alt="" style={`left:${x}%;top:${y}%;width:${s}px`} />)}
+        <div class="visuel-centre">
+          <img src="/brand/logo-clair.svg" alt="" />
+          <h2>{carte.titre || t.titre}</h2>
+          {flocons && <img class="visuel-illu" src="/brand/noel/volaille.svg" alt="" />}
+          {dateLimite && <p class="visuel-texte">Commandes en ligne jusqu’au {formaterDate(dateLimite)}</p>}
+        </div>
+      </section>
+    </template>
+
+    <template id="tpl-visuel-fin">
+      <section class="visuel visuel--sombre">
+        <div class="cadre" aria-hidden="true">
+          <img class="coin coin--hg" src="/brand/noel/coin.svg" alt="" />
+          <img class="coin coin--hd" src="/brand/noel/coin.svg" alt="" />
+          <img class="coin coin--bd" src="/brand/noel/coin.svg" alt="" />
+          <img class="coin coin--bg" src="/brand/noel/coin.svg" alt="" />
+        </div>
+        {flocons && floconsVisuel.map(([x, y, s, f]) => <img class="visuel-flocon" src={`/brand/noel/flocon-${f}.svg`} alt="" style={`left:${x}%;top:${y}%;width:${s}px`} />)}
+        <div class="visuel-centre">
+          <img src="/brand/logo-clair.svg" alt="" />
+          <h2>Pour commander</h2>
+          <p class="visuel-adresse">{lienAffiche}</p>
+          <p class="visuel-texte">
+            {r.telephone && <>Par téléphone : {r.telephone}<br /></>}
+            En boutique : {r.adresse}, {r.codePostal} {r.ville}
+          </p>
+          {carte.commande?.actif && carte.commande.mentionArrhes && <p class="visuel-petit">{carte.commande.mentionArrhes}</p>}
+        </div>
+      </section>
+    </template>
+
     <script>
+      import { composer, enImage, partageable, remettre, type FormatReseau } from '../../../scripts/menu-reseaux';
+
       const pagesEl = document.getElementById('pages')!;
       const source = document.querySelector('#source .carte-menu')!;
       const blocs = [...source.querySelectorAll('.cm-bloc')] as HTMLElement[];
@@ -210,8 +292,57 @@ const flocons = t.decor === 'flocons';
 
       const infos = document.getElementById('infos')!;
       const formatPage = document.getElementById('format-page')!;
+      const boutonExport = document.getElementById('exporter') as HTMLButtonElement;
+      const nomMenu = location.pathname.split('/').filter(Boolean).pop();
+      let fichiers: File[] = [];
+      // Change à chaque format choisi : une préparation en cours s'arrête si l'on en demande une autre.
+      let tour = 0;
+
+      const signaler = () => (infos.textContent = 'L’export n’a pas marché. Rechargez la page et réessayez.');
+      boutonExport.addEventListener('click', () => remettre(fichiers).catch(signaler));
+
+      /** Les images sont prêtes avant le clic : le partage sur téléphone l'exige. */
+      async function preparerReseaux(format: FormatReseau, moi: number) {
+        const visuels = composer(blocs, format, pagesEl);
+        const boutons = visuels.map((v) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.disabled = true;
+          b.textContent = 'Cette image';
+          v.closest('.vignette')!.append(b);
+          return b;
+        });
+        const prets: File[] = [];
+        for (const [i, v] of visuels.entries()) {
+          infos.textContent = `Préparation des images… ${i + 1} / ${visuels.length}`;
+          const f = await enImage(v, format, `${nomMenu}-${format}-${String(i + 1).padStart(2, '0')}.png`);
+          if (moi !== tour) return;
+          prets.push(f);
+          boutons[i].disabled = false;
+          boutons[i].addEventListener('click', () => remettre([f]).catch(signaler));
+        }
+        fichiers = prets;
+        infos.textContent = `${prets.length} images, ${format === 'story' ? '1080 × 1920' : '1080 × 1350'}`;
+        boutonExport.textContent = partageable(prets) ? `Partager les ${prets.length} images` : `Télécharger les ${prets.length} images`;
+        boutonExport.disabled = false;
+      }
+
       function appliquer(format: string) {
+        const moi = ++tour;
         document.body.dataset.format = format;
+        const reseau = format === 'story' || format === 'publication';
+        document.querySelectorAll<HTMLElement>('[data-pour]').forEach((e) => (e.hidden = (e.dataset.pour === 'reseaux') !== reseau));
+        document.querySelectorAll<HTMLButtonElement>('.format').forEach((b) => b.classList.toggle('actif', b.dataset.format === format));
+        if (reseau) {
+          fichiers = [];
+          boutonExport.disabled = true;
+          boutonExport.textContent = 'Télécharger les images';
+          preparerReseaux(format, moi).catch((e) => {
+            console.error('[réseaux]', e);
+            if (moi === tour) signaler();
+          });
+          return;
+        }
         paginer();
         let n = pagesA5.length;
         if (format === 'livret') {
@@ -222,14 +353,16 @@ const flocons = t.decor === 'flocons';
           formatPage.textContent = '@page { size: A5 portrait; margin: 0; }';
           infos.textContent = `${n} pages A5${n % 4 ? ` (un livret plié demande un multiple de 4 : ${Math.ceil(n / 4) * 4})` : ''}`;
         }
-        document.querySelectorAll<HTMLButtonElement>('.format').forEach((b) => b.classList.toggle('actif', b.dataset.format === format));
       }
 
       document.querySelectorAll<HTMLButtonElement>('.format').forEach((b) => b.addEventListener('click', () => appliquer(b.dataset.format!)));
       document.fonts.ready.then(() => {
         // Attend aussi les images (dessins des encadrés) pour mesurer juste.
         const imgs = [...source.querySelectorAll('img')].map((i) => (i.complete ? null : new Promise((r) => (i.onload = i.onerror = r))));
-        Promise.all(imgs).then(() => appliquer(new URLSearchParams(location.search).get('format') === 'livret' ? 'livret' : 'a5'));
+        Promise.all(imgs).then(() => {
+          const demande = new URLSearchParams(location.search).get('format') ?? '';
+          appliquer(['livret', 'story', 'publication'].includes(demande) ? demande : 'a5');
+        });
       });
     </script>
   </body>
@@ -279,6 +412,19 @@ const flocons = t.decor === 'flocons';
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+  }
+  .outils [hidden] {
+    display: none;
+  }
+  .outils-groupe {
+    align-self: center;
+    margin-left: 8px;
+    color: #b9b3a9;
+    font-size: 0.8rem;
+  }
+  .outils button:disabled {
+    opacity: 0.5;
+    cursor: default;
   }
   .outils button {
     font: 500 0.82rem/1 var(--corps);
@@ -374,43 +520,43 @@ const flocons = t.decor === 'flocons';
   }
 
   /* Ajustements de la carte pour l'A5 */
-  #pages .carte-menu--impression .cm-titre {
+  #pages .page .carte-menu--impression .cm-titre {
     font-size: 17pt;
     margin: 0.9em 0 0.45em;
   }
-  #pages .carte-menu--impression .cm-titre:first-child,
-  #pages .couverture + .cm-titre {
+  #pages .page .carte-menu--impression .cm-titre:first-child,
+  #pages .page .couverture + .cm-titre {
     margin-top: 0.3em;
   }
-  #pages .carte-menu--impression .cm-ligne {
+  #pages .page .carte-menu--impression .cm-ligne {
     padding: 0.18em 0;
   }
   /* Rôtis : un peu d'air entre les noms des farces et la première ligne de prix. */
-  #pages .carte-menu--impression .cm-entetes {
+  #pages .page .carte-menu--impression .cm-entetes {
     padding-bottom: 0.3em;
     margin-bottom: 0.45em;
   }
-  #pages .carte-menu--impression .cm-prix {
+  #pages .page .carte-menu--impression .cm-prix {
     font-size: 11pt;
   }
-  #pages .carte-menu--impression .cm-variantes,
-  #pages .carte-menu--impression .cm-entetes {
+  #pages .page .carte-menu--impression .cm-variantes,
+  #pages .page .carte-menu--impression .cm-entetes {
     grid-template-columns: 1fr repeat(var(--n), 15mm);
   }
-  #pages .carte-menu--impression .cm-variantes .cm-prix {
+  #pages .page .carte-menu--impression .cm-variantes .cm-prix {
     font-size: 10pt;
   }
-  #pages .carte-menu--impression .cm-entete {
+  #pages .page .carte-menu--impression .cm-entete {
     font-size: 8.4pt;
   }
-  #pages .carte-menu--impression .cm-encadres {
+  #pages .page .carte-menu--impression .cm-encadres {
     gap: 4mm;
     margin: 0.4em 0 0.8em;
   }
-  #pages .carte-menu--impression .cm-encadre {
+  #pages .page .carte-menu--impression .cm-encadre {
     padding: 2.5mm;
   }
-  #pages .carte-menu--impression .cm-encadre img {
+  #pages .page .carte-menu--impression .cm-encadre img {
     height: 15mm;
   }
 

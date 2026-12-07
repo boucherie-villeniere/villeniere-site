@@ -2,6 +2,9 @@
 // COMMANDES_MOT_DE_PASSE), puis un cookie signé valable 30 jours.
 // Changer le mot de passe déconnecte tous les appareils.
 
+/** L'admin Keystatic se connecte à GitHub depuis cette seule adresse. */
+export const ADMIN = 'https://villeniere.christelle.workers.dev';
+
 export const COOKIE = 'vl_gestion';
 export const DUREE_JOURS = 30;
 

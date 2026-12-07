@@ -2,6 +2,7 @@
 // planifiées (scheduled, tous les quarts d'heure, voir "triggers" dans wrangler.jsonc) :
 // rappels une heure avant le retrait, récapitulatif de 8 h, relances d'arrhes de 10 h.
 import { handle } from '@astrojs/cloudflare/handler';
+import { ADMIN } from './lib/acces';
 import { ajouterJours, maintenantParis } from './lib/commande';
 import { attendArrhes, jourParisDe, limiteArrhesDe } from './lib/arrhes';
 import { envoyerRappel, envoyerRelance } from './lib/courriers';
@@ -17,9 +18,6 @@ const HEURE_RECAP = 8;
 const HEURE_RELANCE = 10;
 /** Durée de conservation annoncée dans les mentions légales : trois mois après le retrait. */
 const JOURS_CONSERVATION = 90;
-
-/** L'admin Keystatic se connecte à GitHub depuis cette seule adresse. */
-const ADMIN = 'https://villeniere.christelle.workers.dev';
 
 /** Un échec sur une commande n'empêche pas de traiter les suivantes. */
 async function rappeler(env: Env, date: string, now: Date) {

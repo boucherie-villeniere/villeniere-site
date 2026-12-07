@@ -27,6 +27,7 @@ const groupes: { titre: string; liens: Lien[] }[] = [
     liens: [
       { href: `${racine}/collection/tempsForts/item/${t.slug}`, titre: 'Modifier un prix, un produit, une date', texte: 'La carte, les arrhes, les messages' },
       { href: `/commandes/menu/${t.slug}`, titre: 'Imprimer le menu', texte: 'Version A5, avec le QR code' },
+      { href: `/commandes/menu/${t.slug}?format=publication`, titre: 'Menu pour les réseaux sociaux', texte: 'Images pour story ou publication' },
       { href: `/${t.slug}`, titre: 'Voir la page', texte: 'Comme un client' },
     ],
   })),
