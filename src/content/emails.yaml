@@ -11,13 +11,15 @@ commandeArrhes:
     simplement. À très vite à la boucherie Villenière !
 arrhes:
   demande: >-
-    Pour valider votre commande, il reste à régler [montant] d’arrhes, au plus
+    Pour valider votre commande, il reste [montant] d’arrhes à régler au plus
     tard le [date limite].
   enLigne: En ligne par carte avec le bouton ci-dessous, ou directement en boutique.
   enBoutique: Le règlement se fait en boutique.
   solde: Le solde se règle au retrait.
   bouton: Régler [montant] en ligne
-  dejaPaye: Vous venez de payer en ligne ? Vous recevez une confirmation à part.
+  dejaPaye: >-
+    Vous venez de payer en ligne ? Vous allez recevoir un mail de confirmation à
+    part.
 relance:
   objet: Votre commande [occasion] attend ses arrhes
   apercu: Votre commande pour [date], [créneau] n’est pas encore validée.
