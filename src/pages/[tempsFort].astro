@@ -44,7 +44,7 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
 
   {
     aUneCarte && (
-      <section class="section tf-carte" id="carte" aria-label="La carte">
+      <section class="section tf-carte" aria-label="La carte">
         <div class="conteneur tf-carte-cadre">
           <Decor type={t.decor} motifs={false} />
           <div class="tf-carte-corps">
@@ -175,6 +175,16 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
     outline: 1px solid var(--or);
     outline-offset: 6px;
     padding: clamp(18px, 3.4vw, 40px) clamp(16px, 5vw, 60px);
+  }
+  /* Écran étroit : coins plus petits, calés dans l'angle, et texte sous eux. */
+  @media (max-width: 960px) {
+    .tf-carte-cadre {
+      padding-block: 52px;
+    }
+    .tf-carte-cadre :global(.coin) {
+      width: 38px;
+      margin: -8px;
+    }
   }
   .tf-carte-corps {
     position: relative;

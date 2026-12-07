@@ -34,6 +34,18 @@ function grouper(blocs: HTMLElement[]) {
   return groupes;
 }
 
+function tientEnReduisant(zone: HTMLElement, blocs: HTMLElement[], taille: number) {
+  const visuel = zone.parentElement!;
+  ajouter(zone, ...blocs);
+  for (let t = taille; t >= TAILLES.at(-1)!; t -= 0.25) {
+    visuel.style.setProperty('--taille', `${t}px`);
+    if (!deborde(zone)) return true;
+  }
+  blocs.forEach((b) => b.remove());
+  visuel.style.setProperty('--taille', `${taille}px`);
+  return false;
+}
+
 function repartir(groupes: HTMLElement[][], format: FormatReseau, taille: number, conteneur: HTMLElement) {
   conteneur.innerHTML = '';
   const visuels: HTMLElement[] = [];
@@ -55,7 +67,14 @@ function repartir(groupes: HTMLElement[][], format: FormatReseau, taille: number
     if (zone.children.length) zone = nouveau();
     const titre = groupe.find((b) => b.classList.contains('cm-titre'));
     const entetes = groupe.find((b) => b.classList.contains('cm-entetes'));
+    // Un tableau de prix ne se coupe pas : son image passe en plus petit s'il le faut.
+    if (entetes && tientEnReduisant(zone, copies, taille)) continue;
     for (const b of copies) {
+      // Vraiment trop long : la présentation sur une image, le tableau sur la suivante.
+      if (b.classList.contains('cm-entetes') && zone.children.length > 1) {
+        zone = nouveau();
+        if (titre) ajouter(zone, titre.cloneNode(true));
+      }
       ajouter(zone, b);
       if (!deborde(zone) || zone.children.length === 1) continue;
       const aDeplacer = [b];
@@ -84,6 +103,8 @@ function remplissage(visuel: HTMLElement) {
 
 function agrandir(visuel: HTMLElement) {
   const zone = visuel.querySelector('.visuel-contenu') as HTMLElement;
+  // Un tableau agrandi couperait les noms en deux lignes.
+  if (zone.querySelector('.cm-entetes')) return;
   let taille = parseFloat(visuel.style.getPropertyValue('--taille'));
   while (taille < TAILLE_MAX && remplissage(visuel) < REMPLISSAGE_VISE) {
     visuel.style.setProperty('--taille', `${taille + 0.5}px`);

@@ -30,6 +30,8 @@
   background: #fff;
   color: var(--anthracite);
   overflow: hidden;
+  /* Mêmes retours à la ligne à l'écran et dans l'image exportée en double. */
+  text-rendering: geometricPrecision;
 }
 /* En story, Instagram recouvre le haut et le bas : le texte reste au milieu. */
 .visuel--story {
@@ -85,11 +87,22 @@
   grid-template-columns: 1fr repeat(var(--n), 4.9em);
   column-gap: 0.3em;
 }
+#pages .visuel--publication .cm-variantes,
+#pages .visuel--publication .cm-entetes {
+  grid-template-columns: 1fr repeat(var(--n), 4.45em);
+  column-gap: 0.2em;
+}
 #pages .visuel .cm-variantes .cm-prix {
   font-size: 1.05em;
 }
 #pages .visuel .cm-entete {
   font-size: 0.8em;
+}
+#pages .visuel--publication .cm-entete {
+  font-size: 0.75em;
+}
+#pages .visuel .cm-mention {
+  padding-right: 0.2em;
 }
 #pages .visuel .cm-encadres {
   grid-template-columns: 1fr 1fr;
@@ -101,6 +114,42 @@
 }
 #pages .visuel .cm-encadre img {
   height: 4em;
+}
+/* Publication, moins haute : les encadrés l'un sous l'autre, dessin à gauche, dans un seul cadre. */
+#pages .visuel--publication .cm-encadres {
+  grid-template-columns: 1fr;
+  gap: 0;
+  margin: 0.4em 0 0.7em;
+  border: 1px solid var(--or);
+}
+#pages .visuel--publication .cm-encadre {
+  border: 0;
+  padding: 0.55em 0.9em;
+  text-align: left;
+}
+#pages .visuel--publication .cm-encadre + .cm-encadre {
+  border-top: 1px solid var(--ligne);
+}
+#pages .visuel--publication .cm-encadre:has(img) {
+  display: grid;
+  grid-template-columns: 7em 1fr;
+  column-gap: 1em;
+  align-content: center;
+}
+#pages .visuel--publication .cm-encadre img {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  place-self: center;
+  height: 4.6em;
+  max-width: 100%;
+  margin: 0;
+  object-fit: contain;
+}
+#pages .visuel--publication .cm-encadre:has(img) > p {
+  grid-column: 2;
+}
+#pages .visuel--publication .cm-encadre-titre {
+  align-self: end;
 }
 #pages .visuel .cm-pied {
   margin-top: 1em;

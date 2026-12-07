@@ -182,7 +182,9 @@ const ILLUSTRATIONS: Record<string, string> = {
         if (j === i) o.setAttribute('aria-current', 'true');
         else o.removeAttribute('aria-current');
       });
-      onglets[i]?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
+      // Seule la barre défile, jamais la page : sur un petit écran, on arrive bien en haut.
+      const o = onglets[i];
+      if (o) nav.scrollLeft += o.getBoundingClientRect().left + o.offsetWidth / 2 - nav.getBoundingClientRect().left - nav.clientWidth / 2;
     };
     nav.hidden = false;
     carte.setAttribute('data-onglets', '');
