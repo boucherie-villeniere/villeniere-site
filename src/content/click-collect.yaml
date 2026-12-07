@@ -1,6 +1,10 @@
 actif: true
-messageFerme: Les commandes en ligne sont momentanément suspendues. Appelez-nous, on s’arrange !
-intro: Réservez votre poulet rôti et vos accompagnements, on vous les prépare pour l’heure choisie. Vous n’avez plus qu’à passer les récupérer.
+messageFerme: >-
+  Les commandes en ligne sont momentanément suspendues. Appelez-nous, on
+  s’arrange !
+intro: >-
+  Réservez votre poulet rôti et vos accompagnements, on vous les prépare pour
+  l’heure choisie. Vous n’avez plus qu’à passer les récupérer.
 emailCommandes: raphael@eulst.fr
 joursRetrait:
   - mar
@@ -14,8 +18,9 @@ creneaux:
   - 12h – 13h
   - 17h – 18h
   - 18h – 19h
+creneauxParJour: []
 heureLimite: 18
-joursAvance: 7
+joursAvance: 30
 fermetures:
   - 2026-12-25
   - 2027-01-01
