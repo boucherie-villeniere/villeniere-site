@@ -23,21 +23,23 @@ arrhes:
 relance:
   objet: Votre commande [occasion] attend ses arrhes
   apercu: Votre commande pour [date], [créneau] n’est pas encore validée.
-  titre: Il ne manque que vos arrhes
+  titre: Il ne manque plus qu'à régler vos arrhes
   texte: >-
     Votre commande est bien enregistrée, mais nous n’avons pas encore reçu vos
-    arrhes : elle n’est pas encore validée.
+    arrhes : elle n’est donc pas encore validée.
   fin: >-
     Vous avez déjà réglé, ou vous souhaitez annuler ? Appelez-nous au
     [téléphone].
 validation:
-  objet: 'Arrhes reçues : votre commande est validée'
+  objet: 'Arrhes reçus : votre commande est validée'
   apercu: 'Nous avons bien reçu vos arrhes. Retrait : [date], [créneau].'
   titre: Votre commande est validée
   texte: >-
-    Nous avons bien reçu vos arrhes de [montant]. Elles seront déduites du total
-    au retrait.
-  fin: Un empêchement ? Appelez-nous, tout simplement. À très vite à la boutique !
+    Nous avons bien reçu vos arrhes de [montant]. Ce montant sera déduit du
+    total au retrait.
+  fin: >-
+    Vous avez une question, un empêchement ? Appelez-nous, tout simplement. À
+    très vite à la boutique !
 rappel:
   objet: 'C’est aujourd’hui : votre commande à retirer [créneau]'
   apercu: Votre commande vous attend à la boutique, [créneau].
