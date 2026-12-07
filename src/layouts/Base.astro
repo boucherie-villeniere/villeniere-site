@@ -16,8 +16,10 @@ interface Props {
   popup?: boolean;
 }
 
-const { piedDePage = true, popup = true, title, description = 'Boucherie Villenière à Romainville : viandes d’éleveurs choisis, préparations maison, poulets rôtis et click & collect.', image = '/partage.jpg' } = Astro.props;
+const { piedDePage = true, popup = true, title, description: texte = 'Boucherie Villenière à Romainville : viandes d’éleveurs choisis, préparations maison, poulets rôtis et click & collect.', image = '/partage.jpg' } = Astro.props;
 const r = getReglages();
+// Les textes de l'admin peuvent contenir des retours à la ligne.
+const description = texte.replace(/\s+/g, ' ').trim();
 const titreComplet = title === 'Accueil' ? 'Boucherie Villenière — Romainville' : `${title} — Boucherie Villenière`;
 // Au build, les pages s'appellent « noel.html » : l'adresse publique est /noel.
 const canonique = new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, '') || '/', Astro.site);
@@ -31,11 +33,13 @@ const dureeAnnonce = annonce ? Math.round((annonce.length + 6) * repetitions * 0
 
 const schema = {
   '@context': 'https://schema.org',
-  '@type': 'ButcherShop',
+  // schema.org n'a pas de type « boucherie » : commerce de proximité.
+  '@type': 'Store',
+  '@id': new URL('/#boutique', Astro.site).href,
   name: 'Boucherie Villenière',
   url: Astro.site?.href,
   image: new URL(image, Astro.site).href,
-  telephone: r.telephone,
+  telephone: r.telephone?.replace(/\s/g, '').replace(/^0/, '+33'),
   address: {
     '@type': 'PostalAddress',
     streetAddress: r.adresse,

@@ -17,7 +17,7 @@ const clickCollect = cc.actif && pages.clickCollect;
 const itineraire = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`Boucherie Villenière, ${r.adresse}, ${r.codePostal} ${r.ville}`)}`;
 ---
 
-<Base title="Accueil" description={a.sousTitre}>
+<Base title="Accueil" description={a.sousTitre ? `Boucherie à ${r.ville}. ${a.sousTitre}` : undefined}>
   <section class="hero">
     <div class="conteneur hero-grille">
       <div class="hero-texte">

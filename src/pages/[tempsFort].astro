@@ -19,6 +19,7 @@ const { t } = Astro.props as { t: TempsFort };
 const r = getReglages();
 const lien = lienTempsFort(t);
 const versPage = lien.split('#')[0] === `/${t.slug}`;
+const accroche = t.accroche ?? t.titre;
 const aUneCarte = (t.carte?.rubriques ?? []).length > 0;
 const cc = getClickCollect();
 const commande = aUneCarte && t.carte?.commande?.actif;
@@ -32,7 +33,7 @@ const clos = t.carte?.commande?.messageClos?.trim() ?? '';
 const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
 ---
 
-<Base title={t.nom} description={t.accroche ?? t.titre} image={t.image ?? undefined}>
+<Base title={commande ? `${t.nom} : menu et commande en ligne` : t.nom} description={commande ? `${accroche} Retrait à la boucherie Villenière à ${r.ville}.` : accroche} image={t.image ?? undefined}>
   <header class="tf-entete">
     <Decor type={t.decor} coins={false} />
     <div class="conteneur">
