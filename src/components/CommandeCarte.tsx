@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { arrhesPayablesEnLigne, datesDeRetrait, emailValide, formaterDate, formaterPrix, libelleTotal, MESSAGE_APPEL, plafonnerArrhes, prixLigne, telephoneValide, type Commande, type ReglesRetrait } from '../lib/commande';
+import { arrhesPayablesEnLigne, datesDeRetrait, emailValide, formaterDate, formaterPrix, libelleTotal, plafonnerArrhes, prixLigne, telephoneValide, type Commande, type ReglesRetrait } from '../lib/commande';
 import { demandeUnChoix, formaterPoids, libelleFarce, ligneDepuisSlug, POIDS_MAX, POIDS_MIN, slugAvecOptions, type OptionsLigne, type ProduitCommandable } from '../lib/evenement';
 import ChoixRetrait from './ChoixRetrait';
 import Etapes from './Etapes';
@@ -16,6 +16,8 @@ interface Props {
   farces: FarceCarte[];
   regles: ReglesRetrait;
   mentionPaiement?: string;
+  /** Annoncé dès qu'un produit au poids est commandé : on ne coupe rien avant d'avoir eu le client au téléphone. */
+  messageAppel?: string;
   /** Des arrhes valident la commande : la confirmation ne la présente pas comme définitive. */
   arrhes?: boolean;
   montantArrhes?: number | null;
@@ -40,7 +42,7 @@ const SANS_FARCE = -1;
 const CHOIX_MAX = 8;
 const ETAPES = ['Votre panier', 'Retrait', 'Coordonnées'];
 
-export default function CommandeCarte({ evenement, nom, produits, farces, regles, mentionPaiement, arrhes, montantArrhes, adresse }: Props) {
+export default function CommandeCarte({ evenement, nom, produits, farces, regles, mentionPaiement, messageAppel, arrhes, montantArrhes, adresse }: Props) {
   const dates = useMemo(() => datesDeRetrait(regles, produits), [regles, produits]);
   const ouverte = dates.length > 0;
   const cle = `commande-carte-${evenement}`;
@@ -455,7 +457,7 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
                 Montant estimé : <strong>{etat.total}</strong>
                 {etat.pesee && !etat.total.includes('à la pesée') && ', ajusté à la pesée'}. {mentionPaiement}
               </p>
-              {etat.pesee && <p>{MESSAGE_APPEL}</p>}
+              {etat.pesee && <p>{messageAppel}</p>}
               {etat.lienArrhes && (
                 <p>
                   <a className="bouton bouton--or" href={etat.lienArrhes}>
@@ -558,7 +560,7 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
               </p>
               {aLaPesee && (
                 <p className="cdc-mention" hidden={etape === 1}>
-                  <strong>{MESSAGE_APPEL}</strong>
+                  <strong>{messageAppel}</strong>
                 </p>
               )}
               <p className="cdc-mention" hidden={etape !== 2}>

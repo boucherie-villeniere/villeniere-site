@@ -1,6 +1,7 @@
 import { config, fields, collection, singleton } from '@keystatic/core';
 import { aide, liste } from './src/keystatic/aide';
 import { boutonImpression } from './src/keystatic/bouton-impression';
+import { estIndispensable, MOTS_VALIDES, TEXTES_DEFAUT, type TextesEmails } from './src/lib/textes-emails';
 
 // En local : édition directe des fichiers. En ligne : passer en mode GitHub
 // en renseignant PUBLIC_KEYSTATIC_GITHUB_REPO (ex. "eulst/villeniere-site").
@@ -69,6 +70,30 @@ const UNITES_VENTE = [
   { label: 'Barquette', value: 'barquette' },
   { label: 'Kilo (prix indicatif)', value: 'kg' },
 ] as const;
+
+// Textes des e-mails au client. Vide = la phrase n'apparaît pas, sauf les indispensables.
+const texteEmail = <G extends keyof TextesEmails>(groupe: G, champ: keyof (typeof TEXTES_DEFAUT)[G] & string, label: string, description?: string, multiline = false) =>
+  fields.text({
+    label,
+    description,
+    multiline,
+    defaultValue: TEXTES_DEFAUT[groupe][champ] as string,
+    validation: {
+      isRequired: estIndispensable(champ),
+      // L'annonce de l'appel sert aussi sur le site, où rien ne remplace les crochets.
+      pattern:
+        champ === 'appel'
+          ? { regex: /^[^[\]]*$/, message: 'Pas de mot entre crochets dans cette phrase : elle est aussi affichée sur le site.' }
+          : { regex: MOTS_VALIDES, message: 'Un mot entre crochets n’est pas reconnu. Utilisables : [nom], [date], [créneau], [montant], [date limite], [téléphone], [occasion].' },
+    },
+  });
+const champsEmail = (groupe: 'commandeArrhes' | 'commande' | 'relance' | 'validation' | 'rappel') => ({
+  objet: texteEmail(groupe, 'objet', 'Objet'),
+  apercu: texteEmail(groupe, 'apercu', 'Aperçu', 'La ligne affichée à côté de l’objet dans la boîte de réception.'),
+  titre: texteEmail(groupe, 'titre', 'Titre'),
+  texte: texteEmail(groupe, 'texte', 'Texte d’accueil', 'Une ligne vide = nouveau paragraphe.', true),
+  fin: texteEmail(groupe, 'fin', 'Message de fin', undefined, true),
+});
 
 export default config({
   locale: 'fr-FR',
@@ -287,34 +312,46 @@ export default config({
           validation: { isRequired: true },
         }),
         aide: aide(
-          'E-mails envoyés tout seuls au client',
+          'Textes des e-mails envoyés au client',
           liste(
-            'Confirmation, dès la commande : textes ci-dessous.',
-            'Arrhes à régler : 2 jours après la commande, puis 3 jours et 1 jour avant la limite.',
-            'Commande validée : dès que les arrhes sont reçues.',
-            'Rappel : une heure avant le créneau de retrait.',
+            'Les mots entre crochets sont remplacés tout seuls : [nom], [date] et [créneau] du retrait, [montant] et [date limite] des arrhes, [téléphone] de la boutique, [occasion] (ex. Noël).',
+            'La date de retrait, l’adresse et le détail de la commande sont ajoutés automatiquement.',
+            'Une phrase laissée vide n’apparaît pas dans l’e-mail.',
           ),
         ),
-        emailClientObjet: fields.text({
-          label: 'Confirmation : objet',
-          description: 'Le détail de la commande, la date et l’adresse sont ajoutés automatiquement.',
-          defaultValue: 'Votre commande à la boucherie Villenière',
+        commandeArrhes: fields.object(champsEmail('commandeArrhes'), {
+          label: '1. Commande reçue, arrhes à régler',
+          description: 'Dès la commande (Noël). La demande d’arrhes vient juste après le texte d’accueil.',
         }),
-        emailClientTitre: fields.text({
-          label: 'Confirmation : titre',
-          defaultValue: 'Merci pour votre commande !',
+        arrhes: fields.object(
+          {
+            demande: texteEmail('arrhes', 'demande', 'Demande d’arrhes', 'Gardez [montant] et [date limite] : ils sont calculés pour chaque commande.', true),
+            enLigne: texteEmail('arrhes', 'enLigne', 'Si le client peut payer en ligne', undefined, true),
+            enBoutique: texteEmail('arrhes', 'enBoutique', 'Si le paiement en ligne n’est pas proposé', undefined, true),
+            solde: texteEmail('arrhes', 'solde', 'S’il reste un solde à payer'),
+            bouton: texteEmail('arrhes', 'bouton', 'Bouton de paiement'),
+            dejaPaye: texteEmail('arrhes', 'dejaPaye', 'Sous le bouton', 'Seulement dans l’e-mail 1, qui part avant le paiement.', true),
+          },
+          { label: 'Demande d’arrhes', description: 'Dans les e-mails 1 et 2.' },
+        ),
+        relance: fields.object(champsEmail('relance'), {
+          label: '2. Relance : arrhes pas encore reçues',
+          description: '2 jours après la commande, puis 3 jours et 1 jour avant la limite.',
         }),
-        emailClientIntro: fields.text({
-          label: 'Confirmation : texte d’accueil',
-          description: 'Après « Bonjour [nom], ». Une ligne vide = nouveau paragraphe.',
-          multiline: true,
-          defaultValue: 'Nous avons bien reçu votre commande, nous vous la préparons avec soin.',
-        }),
-        emailClientFin: fields.text({
-          label: 'Confirmation : message de fin',
-          multiline: true,
-          defaultValue: 'Un empêchement ? Appelez-nous, tout simplement. À très vite à la boutique !',
-        }),
+        validation: fields.object(champsEmail('validation'), { label: '3. Arrhes reçues, commande validée', description: 'Dès que les arrhes sont reçues, en ligne ou en boutique.' }),
+        rappel: fields.object(
+          { ...champsEmail('rappel'), arrhes: texteEmail('rappel', 'arrhes', 'Si des arrhes ont été versées') },
+          { label: '4. Rappel du retrait', description: 'Une heure avant le créneau.' },
+        ),
+        commande: fields.object(champsEmail('commande'), { label: '5. Commande reçue, sans arrhes', description: 'Pour le click & collect de tous les jours.' }),
+        commun: fields.object(
+          {
+            bonjour: texteEmail('commun', 'bonjour', 'Salutation'),
+            appel: texteEmail('commun', 'appel', 'Produits au poids : annonce de l’appel', 'Affichée aussi sur le site pendant la commande : n’y mettez pas de mot entre crochets.', true),
+            pesee: texteEmail('commun', 'pesee', 'Produits au poids : note sous le total'),
+          },
+          { label: 'Phrases communes à tous les e-mails' },
+        ),
       },
     }),
 

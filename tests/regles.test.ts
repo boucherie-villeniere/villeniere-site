@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { ajouterJours, arrhesPayablesEnLigne, creneauxDuJour, emailValide, plafonnerArrhes } from '../src/lib/commande';
 import { ligneDepuisSlug, produitsCommandables } from '../src/lib/evenement';
 import type { TempsFort } from '../src/lib/data';
+import { completerTextes, MOTS_VALIDES, remplir, TEXTES_DEFAUT } from '../src/lib/textes-emails';
 import { limiteArrhes, rappelDu, relanceDue } from '../src/lib/echeances';
 
 /** Jours où le client est relancé, si chaque relance part bien. */
@@ -73,6 +74,26 @@ test('produit au kilo : le nombre de personnes donne le poids et le montant', ()
   assert.equal(l?.nom, 'Côte de bœuf — 4 pers., environ 1,6 kg');
   assert.equal(l?.prix, 65.44);
   for (const s of ['|p0', '|p21', '|p1.5', '|k2', '']) assert.equal(ligneDepuisSlug(produits, [], `cote-de-boeuf${s}`), null);
+});
+
+test('textes des e-mails : mots entre crochets', () => {
+  const v = { nom: 'Marie [montant]', montant: '30 €', 'date limite': 'dimanche 20 décembre', téléphone: '01 02' };
+  assert.equal(remplir('Bonjour [nom],', v), 'Bonjour Marie [montant],');
+  assert.equal(remplir('[Montant] avant le [DATE LIMITE], au [telephone]', v), '30 € avant le dimanche 20 décembre, au 01 02');
+  assert.equal(remplir(TEXTES_DEFAUT.arrhes.demande, v), 'Pour valider votre commande, il reste à régler 30 € d’arrhes, au plus tard le dimanche 20 décembre.');
+  assert.equal(remplir(TEXTES_DEFAUT.rappel.arrhes, v), 'Vos arrhes (30 €) seront déduites du total.');
+  // Donnée absente : la phrase reste correcte.
+  assert.equal(remplir(TEXTES_DEFAUT.arrhes.demande, { 'date limite': 'lundi' }), 'Pour valider votre commande, il reste à régler les arrhes, au plus tard le lundi.');
+  assert.equal(remplir(TEXTES_DEFAUT.validation.texte, {}), 'Nous avons bien reçu vos arrhes. Elles seront déduites du total au retrait.');
+  assert.equal(remplir(TEXTES_DEFAUT.relance.fin, {}), 'Vous avez déjà réglé, ou vous souhaitez annuler ? Appelez-nous.');
+  assert.ok(Object.values(TEXTES_DEFAUT).flatMap((g) => Object.values(g)).every((t) => MOTS_VALIDES.test(t)));
+  assert.ok(!MOTS_VALIDES.test('Bonjour [prénom]') && !MOTS_VALIDES.test('Bonjour [nom'));
+});
+
+test('textes des e-mails : vide = masqué, sauf les indispensables', () => {
+  const t = completerTextes({ relance: { objet: '', texte: 'Coucou' } });
+  assert.deepEqual([t.relance.objet, t.relance.texte, t.relance.fin], [TEXTES_DEFAUT.relance.objet, 'Coucou', '']);
+  assert.equal(t.arrhes.bouton, TEXTES_DEFAUT.arrhes.bouton);
 });
 
 test('adresse e-mail', () => {

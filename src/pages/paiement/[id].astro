@@ -5,8 +5,8 @@
 import { env } from 'cloudflare:workers';
 import Base from '../../layouts/Base.astro';
 import { limiteArrhesDe, montantArrhes, peutPayerEnLigne } from '../../lib/arrhes';
-import { formaterDate, formaterPrix, libelleTotal, MESSAGE_APPEL } from '../../lib/commande';
-import { getReglages } from '../../lib/data';
+import { formaterDate, formaterPrix, libelleTotal } from '../../lib/commande';
+import { getReglages, getTextesEmails } from '../../lib/data';
 import { confirmerPaiement, ouvrirPaiement } from '../../lib/paiements';
 import { aAppeler, commandeParId } from '../../lib/stockage';
 import { lireSession, stripeActif } from '../../lib/stripe';
@@ -101,7 +101,7 @@ const titre = !c ? 'Commande introuvable' : c.statut === 'annulee' ? 'Commande a
                 ))}
               </ul>
               <p>Total estimé : <strong>{libelleTotal(c.lignes)}</strong></p>
-              {aAppeler(c) && <p>{MESSAGE_APPEL}</p>}
+              {aAppeler(c) && <p>{getTextesEmails().commun.appel}</p>}
             </div>
           </>
         )

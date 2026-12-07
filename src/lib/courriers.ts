@@ -4,15 +4,14 @@
 
 import { env } from 'cloudflare:workers';
 import { attendArrhes, limiteArrhesDe, montantArrhes, peutPayerEnLigne } from './arrhes';
-import { formaterDate, formaterPrix, MESSAGE_APPEL } from './commande';
-import { getClickCollect, getReglages } from './data';
+import { formaterDate, formaterPrix } from './commande';
+import { getClickCollect, getReglages, getTextesEmails } from './data';
 import { bouton, echapper, encadreRetrait, envoyerEmail, gabarit, paragraphesHtml, tableauLignes } from './emails';
 import { aAppeler, libererEnvoi, noterEmail, reserverEnvoi, type CommandeEnregistree } from './stockage';
+import { remplir, type TexteEmail, type Valeurs } from './textes-emails';
 
 export const lienPaiement = (origine: string, id: string) => `${origine}/paiement/${id}`;
-const quand = (c: CommandeEnregistree) => `${formaterDate(c.date)}, ${c.creneau}`;
-const fort = (t: string) => `<strong style="color:#15181B">${echapper(t)}</strong>`;
-const p = (html: string) => `<p style="margin:0 0 14px">${html}</p>`;
+const GRAS = 'font-weight:bold;color:#15181B';
 
 /** Envoie à la boutique ; renvoie false sans bloquer en cas d'échec. */
 export async function ecrireBoutique(m: { sujet: string; html: string; replyTo?: string }) {
@@ -39,110 +38,88 @@ async function ecrireClient(c: CommandeEnregistree, m: { sujet: string; html: st
   return statut === 'envoye';
 }
 
-/** Ce qu'il reste à faire pour les arrhes, avec le bouton de paiement s'il est ouvert. */
-function blocArrhes(c: CommandeEnregistree, origine: string) {
-  const montant = montantArrhes(c);
-  const somme = montant ? formaterPrix(montant) : 'les arrhes';
-  const limite = formaterDate(limiteArrhesDe(c));
-  const enLigne = peutPayerEnLigne(c);
-  const reste = !montant || c.lignes.some((l) => l.aLaPesee) || c.total > montant;
-  return `
-    ${p(`${fort(`Pour valider votre commande, il reste à régler ${montant ? `${somme} d’arrhes` : somme}, au plus tard le ${limite}.`)} ${
-      enLigne ? 'En ligne par carte avec le bouton ci-dessous, ou directement en boutique.' : 'Le règlement se fait en boutique.'
-    }${reste ? ' Le solde se règle au retrait.' : ''}`)}
-    ${enLigne ? bouton(lienPaiement(origine, c.id), `Régler ${somme} en ligne`) : ''}`;
+/** Données de la commande reprises dans les textes de l'admin. */
+function valeurs(c: CommandeEnregistree): Valeurs {
+  const montant = c.payeEnLigne ?? montantArrhes(c);
+  return {
+    nom: c.nom,
+    date: formaterDate(c.date),
+    créneau: c.creneau,
+    montant: montant ? formaterPrix(montant) : '',
+    'date limite': formaterDate(limiteArrhesDe(c)),
+    téléphone: getReglages().telephone,
+    occasion: c.evenement ?? '',
+  };
 }
 
-export function envoyerRecapitulatif(c: CommandeEnregistree, origine: string) {
-  const cc = getClickCollect();
+/** Objet et mise en page communs : salutation, texte, `milieu`, retrait, plats, `apres`, message de fin. */
+function composer(c: CommandeEnregistree, origine: string, e: TexteEmail, { milieu = '', apres = '', pesee = false } = {}) {
   const r = getReglages();
-  const attend = attendArrhes(c);
-  const auPoids = c.lignes.some((l) => l.unite === 'kg' || l.aLaPesee);
-  return ecrireClient(c, {
-    sujet: cc.emailClientObjet || 'Votre commande à la boucherie Villenière',
+  const v = valeurs(c);
+  const { commun } = getTextesEmails();
+  const ligne = (t?: string) => remplir(t, v).replace(/\s+/g, ' ');
+  const note = pesee && c.lignes.some((l) => l.unite === 'kg' || l.aLaPesee) ? echapper(ligne(commun.pesee)) : '';
+  return {
+    sujet: ligne(e.objet),
     html: gabarit({
       origine,
       r,
-      titre: cc.emailClientTitre || 'Merci pour votre commande !',
-      apercu: attend ? `Commande enregistrée pour ${quand(c)}. Elle sera validée à réception des arrhes.` : `Votre commande sera prête ${quand(c)}.`,
+      titre: ligne(e.titre),
+      apercu: ligne(e.apercu),
       contenu: `
-        ${p(`Bonjour ${echapper(c.nom)},`)}
-        ${attend ? p('Nous avons bien enregistré votre commande.') : paragraphesHtml(cc.emailClientIntro || 'Nous avons bien reçu votre commande, nous vous la préparons avec soin.')}
-        ${attend ? blocArrhes(c, origine) + (peutPayerEnLigne(c) ? p('Vous venez de payer en ligne ? Vous recevez une confirmation à part.') : '') : ''}
-        ${encadreRetrait(quand(c), r)}
-        ${tableauLignes(c.lignes, c.total, auPoids ? '* au poids : le montant exact est ajusté à la pesée' : '')}
-        ${aAppeler(c) ? p(fort(MESSAGE_APPEL)) : ''}
-        ${!attend && cc.mentionPaiement ? p(fort(cc.mentionPaiement)) : ''}
-        ${paragraphesHtml(cc.emailClientFin || 'Un empêchement ? Appelez-nous, tout simplement. À très vite à la boutique !')}`,
+        ${paragraphesHtml(remplir(commun.bonjour, v))}
+        ${paragraphesHtml(remplir(e.texte, v))}
+        ${milieu}
+        ${encadreRetrait(`${formaterDate(c.date)}, ${c.creneau}`, r)}
+        ${tableauLignes(c.lignes, c.total, note)}
+        ${apres}
+        ${paragraphesHtml(remplir(e.fin, v))}`,
     }),
-  });
+  };
+}
+
+const blocAppel = (c: CommandeEnregistree) => (aAppeler(c) ? paragraphesHtml(remplir(getTextesEmails().commun.appel, valeurs(c)), GRAS) : '');
+
+/** Ce qu'il reste à faire pour les arrhes, avec le bouton de paiement s'il est ouvert. */
+function blocArrhes(c: CommandeEnregistree, origine: string) {
+  const t = getTextesEmails().arrhes;
+  const v = valeurs(c);
+  const montant = montantArrhes(c);
+  const enLigne = peutPayerEnLigne(c);
+  const reste = !montant || c.lignes.some((l) => l.aLaPesee) || c.total > montant;
+  const suite = [enLigne ? t.enLigne : t.enBoutique, reste ? t.solde : ''].map((x) => remplir(x, v)).filter(Boolean).join(' ');
+  return `
+    ${paragraphesHtml(remplir(t.demande, v), GRAS)}
+    ${paragraphesHtml(suite)}
+    ${enLigne ? bouton(lienPaiement(origine, c.id), echapper(remplir(t.bouton, v))) : ''}`;
+}
+
+export function envoyerRecapitulatif(c: CommandeEnregistree, origine: string) {
+  const t = getTextesEmails();
+  if (attendArrhes(c)) {
+    const dejaPaye = peutPayerEnLigne(c) ? paragraphesHtml(remplir(t.arrhes.dejaPaye, valeurs(c))) : '';
+    return ecrireClient(c, composer(c, origine, t.commandeArrhes, { milieu: blocArrhes(c, origine) + dejaPaye, apres: blocAppel(c), pesee: true }));
+  }
+  return ecrireClient(c, composer(c, origine, t.commande, { apres: blocAppel(c) + paragraphesHtml(getClickCollect().mentionPaiement, GRAS), pesee: true }));
 }
 
 /** « Arrhes reçues, commande validée » : une seule fois, que le paiement soit en ligne ou en boutique. */
 export async function envoyerValidation(c: CommandeEnregistree, origine: string) {
   if (!c.email || !(await reserverEnvoi(env.DB, c.id, 'validation'))) return false;
-  const r = getReglages();
-  const montant = c.payeEnLigne ?? montantArrhes(c);
-  const envoye = await ecrireClient(c, {
-    sujet: 'Arrhes reçues : votre commande est validée',
-    html: gabarit({
-      origine,
-      r,
-      titre: 'Votre commande est validée',
-      apercu: `Nous avons bien reçu vos arrhes. Retrait : ${quand(c)}.`,
-      contenu: `
-        ${p(`Bonjour ${echapper(c.nom)},`)}
-        ${p(`Nous avons bien reçu vos arrhes${montant ? ` de ${fort(formaterPrix(montant))}` : ''}. Elles seront déduites du total au retrait.`)}
-        ${encadreRetrait(quand(c), r)}
-        ${tableauLignes(c.lignes, c.total, c.lignes.some((l) => l.aLaPesee) ? '* au poids : le montant exact est ajusté à la pesée' : '')}
-        ${aAppeler(c) ? p(fort(MESSAGE_APPEL)) : ''}
-        ${paragraphesHtml(getClickCollect().emailClientFin || 'À très vite à la boutique !')}`,
-    }),
-  });
+  const envoye = await ecrireClient(c, composer(c, origine, getTextesEmails().validation, { apres: blocAppel(c), pesee: true }));
   if (!envoye) await libererEnvoi(env.DB, c.id, 'validation').catch(() => {});
   return envoye;
 }
 
-export function envoyerRelance(c: CommandeEnregistree, origine: string) {
-  const r = getReglages();
-  return ecrireClient(c, {
-    sujet: `Votre commande ${c.evenement ?? ''} attend ses arrhes`.replace(/\s+/g, ' '),
-    html: gabarit({
-      origine,
-      r,
-      titre: 'Il ne manque que vos arrhes',
-      apercu: `Votre commande pour ${quand(c)} n’est pas encore validée.`,
-      contenu: `
-        ${p(`Bonjour ${echapper(c.nom)},`)}
-        ${p('Votre commande est bien enregistrée, mais nous n’avons pas encore reçu vos arrhes : elle n’est pas encore validée.')}
-        ${blocArrhes(c, origine)}
-        ${encadreRetrait(quand(c), r)}
-        ${tableauLignes(c.lignes, c.total)}
-        ${p(`Vous avez déjà réglé, ou vous souhaitez annuler ? Appelez-nous${r.telephone ? ` au ${echapper(r.telephone)}` : ''}.`)}`,
-    }),
-  });
-}
+export const envoyerRelance = (c: CommandeEnregistree, origine: string) =>
+  ecrireClient(c, composer(c, origine, getTextesEmails().relance, { milieu: blocArrhes(c, origine) }));
 
 /** Rappel une heure avant : réservé avant l'envoi, relâché en cas d'échec pour être retenté. */
 export async function envoyerRappel(c: CommandeEnregistree, origine: string) {
   if (!c.email || !(await reserverEnvoi(env.DB, c.id, 'rappel'))) return false;
-  const r = getReglages();
-  const envoye = await ecrireClient(c, {
-    sujet: `C’est aujourd’hui : votre commande à retirer ${c.creneau}`,
-    html: gabarit({
-      origine,
-      r,
-      titre: 'À tout à l’heure !',
-      apercu: `Votre commande vous attend à la boutique, ${c.creneau}.`,
-      contenu: `
-        ${p(`Bonjour ${echapper(c.nom)},`)}
-        ${p('Petit rappel : vous venez chercher votre commande aujourd’hui.')}
-        ${encadreRetrait(quand(c), r)}
-        ${tableauLignes(c.lignes, c.total)}
-        ${c.arrhesRecues && montantArrhes(c) ? p(`Vos arrhes (${formaterPrix(c.payeEnLigne ?? montantArrhes(c)!)}) seront déduites du total.`) : ''}
-        ${p(`Un contretemps ? Appelez-nous${r.telephone ? ` au ${echapper(r.telephone)}` : ''}.`)}`,
-    }),
-  });
+  const t = getTextesEmails().rappel;
+  const apres = c.arrhesRecues && montantArrhes(c) ? paragraphesHtml(remplir(t.arrhes, valeurs(c))) : '';
+  const envoye = await ecrireClient(c, composer(c, origine, t, { apres }));
   if (!envoye) await libererEnvoi(env.DB, c.id, 'rappel').catch(() => {});
   return envoye;
 }

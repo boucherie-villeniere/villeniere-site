@@ -6,7 +6,7 @@ import Decor from '../components/Decor.astro';
 import Photo from '../components/Photo.astro';
 import CarteMenu from '../components/CarteMenu.astro';
 import CommandeCarte from '../components/CommandeCarte.tsx';
-import { getClickCollect, getReglages, getTempsForts, lienTempsFort, paragraphes, type TempsFort } from '../lib/data';
+import { getClickCollect, getReglages, getTextesEmails, getTempsForts, lienTempsFort, paragraphes, type TempsFort } from '../lib/data';
 import { formaterDate } from '../lib/commande';
 import { farcesAvecPrix, produitsCommandables, reglesEvenement } from '../lib/evenement';
 import '../styles/commander.css';
@@ -105,6 +105,7 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
         adresse={`${r.adresse}, ${r.codePostal} ${r.ville}`}
         regles={reglesEvenement(t, cc)}
         mentionPaiement={arrhes || cc.mentionPaiement}
+        messageAppel={getTextesEmails().commun.appel}
         arrhes={!!arrhes}
         montantArrhes={t.carte?.commande?.montantArrhes}
       />

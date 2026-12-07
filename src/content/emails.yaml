@@ -1,5 +1,49 @@
 emailCommandes: commandes@boucherie-villeniere.fr
-emailClientObjet: Votre commande à la boucherie Villenière
-emailClientTitre: Merci pour votre commande !
-emailClientIntro: Nous avons bien reçu votre commande, nous vous la préparons avec soin.
-emailClientFin: Un empêchement ? Appelez-nous, tout simplement. À très vite à la boutique !
+commandeArrhes:
+  objet: Votre commande à la boucherie Villenière
+  titre: Merci pour votre commande !
+  apercu: Commande enregistrée pour [date], [créneau]. Elle sera validée à
+    réception des arrhes.
+  texte: Nous avons bien enregistré votre commande.
+  fin: Un empêchement ? Appelez-nous, tout simplement. À très vite à la boutique !
+arrhes:
+  demande: Pour valider votre commande, il reste à régler [montant] d’arrhes, au
+    plus tard le [date limite].
+  enLigne: En ligne par carte avec le bouton ci-dessous, ou directement en boutique.
+  enBoutique: Le règlement se fait en boutique.
+  solde: Le solde se règle au retrait.
+  bouton: Régler [montant] en ligne
+  dejaPaye: Vous venez de payer en ligne ? Vous recevez une confirmation à part.
+relance:
+  objet: Votre commande [occasion] attend ses arrhes
+  titre: Il ne manque que vos arrhes
+  apercu: Votre commande pour [date], [créneau] n’est pas encore validée.
+  texte: "Votre commande est bien enregistrée, mais nous n’avons pas encore reçu
+    vos arrhes : elle n’est pas encore validée."
+  fin: Vous avez déjà réglé, ou vous souhaitez annuler ? Appelez-nous au
+    [téléphone].
+validation:
+  objet: "Arrhes reçues : votre commande est validée"
+  titre: Votre commande est validée
+  apercu: "Nous avons bien reçu vos arrhes. Retrait : [date], [créneau]."
+  texte: Nous avons bien reçu vos arrhes de [montant]. Elles seront déduites du
+    total au retrait.
+  fin: Un empêchement ? Appelez-nous, tout simplement. À très vite à la boutique !
+rappel:
+  objet: "C’est aujourd’hui : votre commande à retirer [créneau]"
+  titre: À tout à l’heure !
+  apercu: Votre commande vous attend à la boutique, [créneau].
+  texte: "Petit rappel : vous venez chercher votre commande aujourd’hui."
+  arrhes: Vos arrhes ([montant]) seront déduites du total.
+  fin: Un contretemps ? Appelez-nous au [téléphone].
+commande:
+  objet: Votre commande à la boucherie Villenière
+  titre: Merci pour votre commande !
+  apercu: Votre commande sera prête [date], [créneau].
+  texte: Nous avons bien reçu votre commande, nous vous la préparons avec soin.
+  fin: Un empêchement ? Appelez-nous, tout simplement. À très vite à la boutique !
+commun:
+  bonjour: Bonjour [nom],
+  appel: Pour les produits au poids, nous vous appellerons avant de les préparer,
+    afin de confirmer les quantités avec vous.
+  pesee: "* au poids : le montant exact est ajusté à la pesée"

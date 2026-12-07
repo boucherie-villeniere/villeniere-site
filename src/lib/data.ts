@@ -1,6 +1,7 @@
 // Lecture des contenus édités dans Keystatic (fichiers YAML de src/content).
 // Passer par import.meta.glob embarque les données dans le build, y compris
 // dans la fonction serveur de commande, qui n'a pas accès au disque en ligne.
+import { completerTextes, type TextesEmails } from './textes-emails';
 import { parse } from 'yaml';
 import { slugifier } from './evenement';
 import { enMinutes, type Jour, type MemeJour, type ProduitVente } from './commande';
@@ -139,10 +140,6 @@ export interface ClickCollect {
   joursAvance: number;
   fermetures: string[];
   mentionPaiement?: string;
-  emailClientObjet?: string;
-  emailClientTitre?: string;
-  emailClientIntro?: string;
-  emailClientFin?: string;
 }
 
 export interface Plat {
@@ -178,9 +175,10 @@ export const getMentions = () => lire<Mentions | null>('mentions') ?? {};
 export const getAccueil = () => lire<Accueil>('accueil');
 export const getBoucherie = () => lire<Boucherie>('boucherie');
 export const getProduits = () => lire<Produits>('produits');
+export const getTextesEmails = () => completerTextes(lire<Partial<TextesEmails> | null>('emails'));
 export const getClickCollect = () => {
-  // Les e-mails ont leur propre écran dans l'admin, mais servent aux mêmes endroits.
-  const c = { ...lire<ClickCollect>('click-collect'), ...lire<Partial<ClickCollect>>('emails') } as ClickCollect;
+  // L'adresse de la boutique se règle dans l'écran « E-mails » de l'admin.
+  const c = { ...lire<ClickCollect>('click-collect'), emailCommandes: lire<Pick<ClickCollect, 'emailCommandes'>>('emails').emailCommandes };
   return {
     ...c,
     creneaux: c.creneaux ?? [],
