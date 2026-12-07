@@ -342,6 +342,8 @@ carte:
           prixVariantes: []
           commandable: true
           saisie: personnes
+          personnesMin: 2
+          personnesMax: 3
           poids: 0.2
           farce: false
           accompagnement: false
@@ -354,6 +356,8 @@ carte:
           prixVariantes: []
           commandable: true
           saisie: personnes
+          personnesMin: 5
+          personnesMax: 10
           poids: 0.3
           farce: false
           accompagnement: false
