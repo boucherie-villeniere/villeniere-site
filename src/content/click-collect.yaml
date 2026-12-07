@@ -1,3 +1,19 @@
+joursSpeciaux:
+  - date: 2026-12-24
+    plages: 9h - 13h
+    creneaux:
+      - 9h-11h
+      - 11h – 13h
+  - date: 2026-12-31
+    plages: 9h - 17h
+    creneaux:
+      - 9h – 11h
+      - 11h – 13h
+      - 13h-15h
+      - 15h-17h
+fermetures:
+  - 2026-12-25
+  - 2027-01-01
 actif: true
 messageFerme: >-
   Les commandes en ligne sont momentanément suspendues. Appelez-nous, on
@@ -22,20 +38,6 @@ creneauxParJour:
     creneaux:
       - 11h – 12h
       - 12h – 13h
-joursSpeciaux:
-  - date: 2026-12-24
-    plages: 9h - 13h
-    creneaux:
-      - 11h – 12h
-      - 12h – 13h
-  - date: 2026-12-31
-    plages: 9h - 17h
-    creneaux:
-      - 11h – 12h
-      - 12h – 13h
 heureLimite: 23
 joursAvance: 30
-fermetures:
-  - 2026-12-25
-  - 2027-01-01
 mentionPaiement: Le règlement se fait en boutique, au moment du retrait.
