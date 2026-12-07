@@ -2,8 +2,8 @@ emailCommandes: commandes@boucherie-villeniere.fr
 commandeArrhes:
   objet: Votre commande à la boucherie Villenière
   apercu: >-
-    Commande enregistrée pour [date], [créneau]. Elle sera validée à réception
-    des arrhes.
+    Commande enregistrée pour [date], [créneau]. Celle-ci sera validée à
+    réception des arrhes.
   titre: Merci pour votre commande !
   texte: Nous avons bien enregistré votre commande.
   fin: >-
