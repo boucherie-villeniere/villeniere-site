@@ -2,7 +2,7 @@ nom: Noël
 actif: true
 debut: 2026-11-20
 fin: 2026-12-31
-affichage: les-deux
+affichage: popup
 decor: flocons
 surtitre: Noël 2026
 titre: Passez vos commandes pour les fêtes !
