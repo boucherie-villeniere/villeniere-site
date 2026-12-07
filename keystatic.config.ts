@@ -512,17 +512,17 @@ export default config({
                     saisie: fields.select({
                       label: 'Produit au kilo : que demander au client ?',
                       options: [
-                        { label: 'Le poids souhaité (viandes)', value: 'poids' },
-                        { label: 'Le nombre de personnes (volailles)', value: 'personnes' },
+                        { label: 'Le nombre de personnes (conseillé)', value: 'personnes' },
+                        { label: 'Le poids exact, en kilos', value: 'poids' },
                         { label: 'Un simple nombre de pièces', value: 'piece' },
                       ],
-                      defaultValue: 'poids',
+                      defaultValue: 'personnes',
                     }),
-                    personnesMin: fields.integer({ label: 'Nombre de personnes : minimum', validation: { min: 1, max: 40 } }),
-                    personnesMax: fields.integer({ label: 'Nombre de personnes : maximum', validation: { min: 1, max: 40 } }),
+                    personnesMin: fields.integer({ label: 'Nombre de personnes : minimum', description: 'Vide : 1.', validation: { min: 1, max: 40 } }),
+                    personnesMax: fields.integer({ label: 'Nombre de personnes : maximum', description: 'Vide : 20.', validation: { min: 1, max: 40 } }),
                     poids: fields.number({
                       label: 'Poids pour estimer le prix (kg)',
-                      description: 'Par personne si l’on demande le nombre de personnes (ex. 0,45), ou d’une pièce si l’on compte en pièces (ex. 0,5). Vide : le client voit « prix à la pesée », sans montant.',
+                      description: 'Par personne si l’on demande le nombre de personnes (ex. 0,2 pour 200 g) : le site calcule le poids et le montant estimés. Ou poids d’une pièce si l’on compte en pièces (ex. 0,5). Vide : le client voit « prix à la pesée », sans montant.',
                       step: 0.05,
                     }),
                     farce: fields.checkbox({ label: 'Proposer le choix de la farce', description: 'Volailles entières. Les farces se règlent plus bas : « Farces proposées ».', defaultValue: false }),

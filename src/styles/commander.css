@@ -639,3 +639,6 @@
     line-height: 1.3;
   }
 }
+.cdc-personnes {
+  justify-content: flex-start;
+}

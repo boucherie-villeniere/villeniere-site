@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { arrhesPayablesEnLigne, datesDeRetrait, emailValide, formaterDate, formaterPrix, libelleTotal, plafonnerArrhes, prixLigne, telephoneValide, type Commande, type ReglesRetrait } from '../lib/commande';
-import { demandeUnChoix, libelleFarce, ligneDepuisSlug, POIDS_MAX, POIDS_MIN, slugAvecOptions, type OptionsLigne, type ProduitCommandable } from '../lib/evenement';
+import { demandeUnChoix, formaterPoids, libelleFarce, ligneDepuisSlug, POIDS_MAX, POIDS_MIN, slugAvecOptions, type OptionsLigne, type ProduitCommandable } from '../lib/evenement';
 import ChoixRetrait from './ChoixRetrait';
 import Etapes from './Etapes';
 import type { FarceCarte } from '../lib/data';
@@ -36,6 +36,8 @@ type Etat =
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const prixDeBase = (slug: string) => slug.split('|')[0];
 const SANS_FARCE = -1;
+/** Au-delà, des boutons − / + remplacent la liste des nombres de personnes. */
+const CHOIX_MAX = 8;
 const ETAPES = ['Votre panier', 'Retrait', 'Coordonnées'];
 
 export default function CommandeCarte({ evenement, nom, produits, farces, regles, mentionPaiement, arrhes, montantArrhes, adresse }: Props) {
@@ -138,7 +140,8 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
     if (!p) return;
     if (!demandeUnChoix(p)) return changer(id, 1);
     setEnChoix(p);
-    setPersonnes(p.personnesMin ?? 0);
+    const [min, max] = [p.personnesMin ?? 1, p.personnesMax ?? 1];
+    setPersonnes(max - min >= CHOIX_MAX ? Math.min(max, Math.max(min, 4)) : min);
     setPoids('1');
     setFarce(SANS_FARCE);
     fenetreChoix.current?.showModal();
@@ -342,6 +345,17 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
               {enChoix.saisie === 'personnes' && (
                 <fieldset className="cdc-choix-groupe">
                   <legend>Pour combien de personnes ?</legend>
+                  {enChoix.personnesMax! - enChoix.personnesMin! >= CHOIX_MAX ? (
+                    <div className="cc-quantite cdc-personnes">
+                      <button type="button" onClick={() => setPersonnes((n) => n - 1)} disabled={personnes <= enChoix.personnesMin!} aria-label="Une personne de moins">
+                        −
+                      </button>
+                      <output aria-live="polite">{personnes}</output>
+                      <button type="button" onClick={() => setPersonnes((n) => n + 1)} disabled={personnes >= enChoix.personnesMax!} aria-label="Une personne de plus">
+                        +
+                      </button>
+                    </div>
+                  ) : (
                   <div className="cdc-options">
                     {Array.from({ length: enChoix.personnesMax! - enChoix.personnesMin! + 1 }, (_, i) => enChoix.personnesMin! + i).map((n) => (
                       <label key={n} className={`cc-creneau${personnes === n ? ' actif' : ''}`}>
@@ -350,6 +364,7 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
                       </label>
                     ))}
                   </div>
+                  )}
                 </fieldset>
               )}
 
@@ -393,7 +408,9 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
                     )
                   ) : (
                     <>
-                      Estimation : <strong>≈ {formaterPrix(apercuChoix.prix)}</strong>, ajustée à la pesée.
+                      Estimation : <strong>≈ {formaterPrix(apercuChoix.prix)}</strong>
+                      {enChoix.saisie === 'personnes' && enChoix.poids ? ` pour environ ${formaterPoids(enChoix.poids * personnes)}` : ''}, ajustée à la pesée.
+                      {enChoix.saisie === 'personnes' && ' Gros ou petits appétits ? Précisez-le à la dernière étape.'}
                     </>
                   )}
                 </p>

@@ -189,7 +189,8 @@ carte:
           unite: kg
           prixVariantes: []
           commandable: true
-          saisie: poids
+          saisie: personnes
+          poids: 0.2
           farce: false
           accompagnement: false
           avecSauce: true
@@ -285,7 +286,8 @@ carte:
           unite: kg
           prixVariantes: []
           commandable: true
-          saisie: poids
+          saisie: personnes
+          poids: 0.4
           farce: false
           accompagnement: false
           avecSauce: true
@@ -295,7 +297,8 @@ carte:
           unite: kg
           prixVariantes: []
           commandable: true
-          saisie: poids
+          saisie: personnes
+          poids: 0.2
           farce: false
           accompagnement: false
           avecSauce: true
@@ -306,7 +309,8 @@ carte:
           unite: kg
           prixVariantes: []
           commandable: true
-          saisie: poids
+          saisie: personnes
+          poids: 0.2
           farce: false
           accompagnement: false
           avecSauce: true
@@ -344,7 +348,8 @@ carte:
           unite: kg
           prixVariantes: []
           commandable: true
-          saisie: poids
+          saisie: personnes
+          poids: 0.2
           farce: false
           accompagnement: false
           avecSauce: true
@@ -355,7 +360,8 @@ carte:
           unite: kg
           prixVariantes: []
           commandable: true
-          saisie: poids
+          saisie: personnes
+          poids: 0.3
           farce: false
           accompagnement: false
           avecSauce: true
@@ -370,7 +376,8 @@ carte:
           unite: kg
           prixVariantes: []
           commandable: true
-          saisie: poids
+          saisie: personnes
+          poids: 0.15
           farce: false
           accompagnement: false
           avecSauce: false
@@ -380,7 +387,8 @@ carte:
           unite: kg
           prixVariantes: []
           commandable: true
-          saisie: poids
+          saisie: personnes
+          poids: 0.15
           farce: false
           accompagnement: false
           avecSauce: false
@@ -400,7 +408,8 @@ carte:
           unite: kg
           prixVariantes: []
           commandable: true
-          saisie: poids
+          saisie: personnes
+          poids: 0.1
           farce: false
           accompagnement: false
           avecSauce: false
@@ -413,7 +422,8 @@ carte:
           unite: kg
           prixVariantes: []
           commandable: true
-          saisie: poids
+          saisie: personnes
+          poids: 0.1
           farce: false
           accompagnement: false
           avecSauce: false
@@ -432,7 +442,8 @@ carte:
           unite: kg
           prixVariantes: []
           commandable: true
-          saisie: poids
+          saisie: personnes
+          poids: 0.25
           farce: false
           accompagnement: false
           avecSauce: false

@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ajouterJours, arrhesPayablesEnLigne, creneauxDuJour, emailValide, plafonnerArrhes } from '../src/lib/commande';
+import { ligneDepuisSlug, produitsCommandables } from '../src/lib/evenement';
+import type { TempsFort } from '../src/lib/data';
 import { limiteArrhes, rappelDu, relanceDue } from '../src/lib/echeances';
 
 /** Jours où le client est relancé, si chaque relance part bien. */
@@ -62,6 +64,15 @@ test('créneaux : la date spéciale passe avant le jour de la semaine', () => {
   assert.deepEqual(creneauxDuJour(r, '2026-12-24'), ['d']);
   assert.deepEqual(creneauxDuJour(r, '2026-12-17'), ['c']);
   assert.deepEqual(creneauxDuJour(r, '2026-12-23'), ['a', 'b']);
+});
+
+test('produit au kilo : le nombre de personnes donne le poids et le montant', () => {
+  const t = { carte: { rubriques: [{ produits: [{ nom: 'Côte de bœuf', prix: 40.9, unite: 'kg', saisie: 'personnes', poids: 0.4 }] }] } } as unknown as TempsFort;
+  const produits = produitsCommandables(t);
+  const l = ligneDepuisSlug(produits, [], 'cote-de-boeuf|p4');
+  assert.equal(l?.nom, 'Côte de bœuf — 4 pers., environ 1,6 kg');
+  assert.equal(l?.prix, 65.44);
+  for (const s of ['|p0', '|p21', '|p1.5', '|k2', '']) assert.equal(ligneDepuisSlug(produits, [], `cote-de-boeuf${s}`), null);
 });
 
 test('adresse e-mail', () => {

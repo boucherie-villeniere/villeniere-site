@@ -36,6 +36,12 @@ const estIntertitre = (p: ProduitCarte) => p.prix == null && !p.detail && !(p.pr
 const arrondi = (n: number) => Math.round(n * 100) / 100;
 export const POIDS_MIN = 0.1;
 export const POIDS_MAX = 30;
+/** Nombre de personnes proposé quand le produit n'a pas sa propre fourchette. */
+const PERSONNES_MIN = 1;
+const PERSONNES_MAX = 20;
+
+/** 0.8 → « 800 g », 1.6 → « 1,6 kg » */
+export const formaterPoids = (kg: number) => (kg < 1 ? `${Math.round(kg * 1000)} g` : `${String(arrondi(kg)).replace('.', ',')} kg`);
 
 export function produitsCommandables(t: TempsFort): ProduitCommandable[] {
   const liste: ProduitCommandable[] = [];
@@ -63,7 +69,8 @@ export function produitsCommandables(t: TempsFort): ProduitCommandable[] {
         continue;
       }
       // Au kilo : on demande un poids ou un nombre de personnes selon le réglage du produit.
-      const saisie = p.saisie === 'personnes' && p.personnesMin && p.personnesMax ? 'personnes' : p.saisie === 'piece' ? 'piece' : 'poids';
+      const saisie = p.saisie ?? 'poids';
+      const personnesMin = p.personnesMin ?? PERSONNES_MIN;
       liste.push({
         ...commun,
         slug: idProduit(p),
@@ -74,8 +81,8 @@ export function produitsCommandables(t: TempsFort): ProduitCommandable[] {
         saisie,
         prixKg: p.prix,
         poids: p.poids,
-        personnesMin: p.personnesMin ?? undefined,
-        personnesMax: p.personnesMax ?? undefined,
+        personnesMin,
+        personnesMax: Math.max(personnesMin, p.personnesMax ?? PERSONNES_MAX),
         avecFarce: !!p.farce,
         info: `${prixCarte(p.prix)} ${UNITES_CARTE.kg}${p.detail ? ` · ${p.detail}` : ''}`,
       });
@@ -130,7 +137,7 @@ export function ligneDepuisSlug(produits: ProduitCommandable[], farces: FarceCar
 
   if (p.saisie === 'personnes') {
     if (!Number.isInteger(o.personnes) || o.personnes! < p.personnesMin! || o.personnes! > p.personnesMax!) return null;
-    precisions.push(`${o.personnes} pers.`);
+    precisions.push(`${o.personnes} pers.${p.poids ? `, environ ${formaterPoids(p.poids * o.personnes!)}` : ''}`);
     sansPrix = !p.poids;
     prix = p.poids ? arrondi(p.prixKg! * p.poids * o.personnes!) : 0;
   } else if (o.personnes != null) return null;
