@@ -73,7 +73,7 @@ carte:
       colonnes: []
       produits:
         - nom: Poularde des Landes Label Rouge
-          detail: 4 à 6 pers.
+          detail: 4 à 6 pers. Environ 2.5 kg la pièce
           prix: 21.5
           unite: kg
           prixVariantes: []
@@ -86,7 +86,7 @@ carte:
           avecSauce: true
           allergenes: []
         - nom: Chapon des Landes Label Rouge
-          detail: 6 à 8 pers.
+          detail: 6 à 8 pers. Environ 4 kg la pièce
           prix: 25.5
           unite: kg
           prixVariantes: []
@@ -99,7 +99,7 @@ carte:
           avecSauce: true
           allergenes: []
         - nom: Poularde de la ferme Tauzin
-          detail: 4 à 6 pers.
+          detail: 4 à 6 pers. Environ 2.5 kg la pièce.
           prix: 27.5
           unite: kg
           prixVariantes: []
@@ -112,7 +112,7 @@ carte:
           avecSauce: true
           allergenes: []
         - nom: Chapon de la ferme Tauzin
-          detail: 6 à 8 pers.
+          detail: 6 à 8 pers. Environ 4 kg la pièce
           prix: 32.5
           unite: kg
           prixVariantes: []
@@ -125,6 +125,7 @@ carte:
           avecSauce: true
           allergenes: []
         - nom: Poularde de Bresse
+          detail: Environ 2.5 kg la pièce
           prix: 49.9
           unite: kg
           prixVariantes: []
@@ -137,6 +138,7 @@ carte:
           avecSauce: true
           allergenes: []
         - nom: Chapon de Bresse
+          detail: Environ 3.5kg la pièce.
           prix: 59.9
           unite: kg
           prixVariantes: []
@@ -149,7 +151,7 @@ carte:
           avecSauce: true
           allergenes: []
         - nom: Pintade chaponnée ferme Tauzin
-          detail: 4 à 6 pers.
+          detail: 4 à 6 pers. Environ 2.5 kg la pièce.
           prix: 34.5
           unite: kg
           prixVariantes: []
