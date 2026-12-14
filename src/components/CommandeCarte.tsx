@@ -57,6 +57,7 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
   const [personnes, setPersonnes] = useState(0);
   const [poids, setPoids] = useState('1');
   const [farce, setFarce] = useState(SANS_FARCE);
+  const [option, setOption] = useState(-1);
   const [pulse, setPulse] = useState(0);
   const [sansSauce, setSansSauce] = useState<Record<string, boolean>>({});
   const [etape, setEtape] = useState(0);
@@ -148,6 +149,7 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
     setPersonnes(max - min >= CHOIX_MAX ? Math.min(max, Math.max(min, 4)) : min);
     setPoids('1');
     setFarce(SANS_FARCE);
+    setOption(-1);
     fenetreChoix.current?.showModal();
   }
 
@@ -190,6 +192,10 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
       o.poids = Math.round(k * 100) / 100;
     }
     if (farce !== SANS_FARCE) o.farce = farce;
+    if (enChoix.choix?.length) {
+      if (option < 0) return null;
+      o.choix = option;
+    }
     return o;
   };
   const optionsActuelles = optionsChoix();
@@ -347,6 +353,20 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
               <h2>{enChoix.nom}</h2>
               <p className="cdc-info">{enChoix.info}</p>
 
+              {!!enChoix.choix?.length && (
+                <fieldset className="cdc-choix-groupe">
+                  <legend>Votre choix</legend>
+                  <div className="cdc-options">
+                    {enChoix.choix.map((c, i) => (
+                      <label key={c} className={`cc-creneau${option === i ? ' actif' : ''}`}>
+                        <input type="radio" name="option" checked={option === i} onChange={() => setOption(i)} required />
+                        {c}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+
               {enChoix.saisie === 'personnes' && (
                 <fieldset className="cdc-choix-groupe">
                   <legend>Pour combien de personnes ?</legend>
@@ -411,6 +431,10 @@ export default function CommandeCarte({ evenement, nom, produits, farces, regles
                     ) : (
                       'Le prix sera calculé à la pesée, au retrait.'
                     )
+                  ) : !enChoix.aLaPesee ? (
+                    <>
+                      Prix : <strong>{formaterPrix(apercuChoix.prix)}</strong>
+                    </>
                   ) : (
                     <>
                       Estimation : <strong>≈ {formaterPrix(apercuChoix.prix)}</strong>

@@ -15,6 +15,8 @@ export interface ProduitCommandable extends PlatCommandable {
   personnesMin?: number;
   personnesMax?: number;
   avecFarce?: boolean;
+  /** Options dont le client choisit une (ex. nature, aux épices). */
+  choix?: string[];
   accompagnement?: boolean;
   avecSauce?: boolean;
 }
@@ -49,10 +51,11 @@ export function produitsCommandables(t: TempsFort): ProduitCommandable[] {
     const colonnes = (r.colonnes ?? []).filter(Boolean);
     for (const p of r.produits ?? []) {
       if (estIntertitre(p) || p.commandable === false) continue;
-      const commun = { jours: [], quantiteMax: p.quantiteMax ?? 10, unite: 'piece', avecSauce: !!p.avecSauce };
+      const choix = (p.choix ?? []).map((c) => c?.trim()).filter(Boolean);
+      const commun = { jours: [], quantiteMax: p.quantiteMax ?? 10, unite: 'piece', avecSauce: !!p.avecSauce, ...(choix.length ? { choix } : {}) };
       // « Compris avec le plat » seulement sans prix : une sauce affichée à 12,50 € est vendue 12,50 €.
       if (p.accompagnement && p.prix == null) {
-        liste.push({ ...commun, slug: idProduit(p), nom: p.nom, prix: 0, quantiteMax: 1, saisie: 'piece', info: p.detail ?? '', accompagnement: true, avecSauce: false });
+        liste.push({ ...commun, slug: idProduit(p), nom: p.nom, prix: 0, quantiteMax: 1, saisie: 'piece', info: p.detail ?? '', accompagnement: true, avecSauce: false, choix: undefined });
         continue;
       }
       if (colonnes.length > 0) {
@@ -95,12 +98,13 @@ export interface OptionsLigne {
   personnes?: number;
   poids?: number;
   farce?: number;
+  choix?: number;
   sauce?: 0 | 1;
 }
 
 /** Une ligne du panier s'écrit « produit|p5|f1 » : le serveur recalcule tout à partir de cet identifiant. */
 export function slugAvecOptions(slug: string, o: OptionsLigne) {
-  return [slug, o.personnes != null && `p${o.personnes}`, o.poids != null && `k${o.poids}`, o.farce != null && `f${o.farce}`, o.sauce != null && `s${o.sauce}`].filter(Boolean).join('|');
+  return [slug, o.personnes != null && `p${o.personnes}`, o.poids != null && `k${o.poids}`, o.farce != null && `f${o.farce}`, o.choix != null && `c${o.choix}`, o.sauce != null && `s${o.sauce}`].filter(Boolean).join('|');
 }
 
 /** Farces de la carte avec leur montant par volaille (prix au kilo × quantité de farce). */
@@ -127,11 +131,18 @@ export function ligneDepuisSlug(produits: ProduitCommandable[], farces: FarceCar
     if (m[0] === 'p') o.personnes = n;
     else if (m[0] === 'k') o.poids = n;
     else if (m[0] === 'f') o.farce = n;
+    else if (m[0] === 'c') o.choix = n;
     else if (m[0] === 's' && (n === 0 || n === 1)) o.sauce = n;
     else return null;
   }
 
   const precisions: string[] = [];
+  // Le choix (ex. nature, aux épices) est obligatoire quand le produit en propose.
+  if (p.choix?.length) {
+    const c = o.choix != null ? p.choix[o.choix] : undefined;
+    if (!c) return null;
+    precisions.push(c.toLowerCase());
+  } else if (o.choix != null) return null;
   let prix = p.prix;
   let sansPrix = !!p.sansEstimation;
 
@@ -169,7 +180,7 @@ export function ligneDepuisSlug(produits: ProduitCommandable[], farces: FarceCar
 }
 
 /** Une ligne doit-elle passer par la fenêtre de choix avant d'entrer dans le panier ? */
-export const demandeUnChoix = (p: ProduitCommandable) => p.saisie !== 'piece' || !!p.avecFarce;
+export const demandeUnChoix = (p: ProduitCommandable) => p.saisie !== 'piece' || !!p.avecFarce || !!p.choix?.length;
 
 /** Plats validables pour une commande : uniquement les lignes dont les choix sont corrects. */
 export function platsDeLaCommande(t: TempsFort, lignes: { slug: string }[]) {

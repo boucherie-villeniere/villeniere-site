@@ -569,6 +569,11 @@ export default config({
                       description: 'Par personne si l’on demande le nombre de personnes (ex. 0,2 pour 200 g) : le site calcule le poids et le montant estimés. Ou poids d’une pièce si l’on compte en pièces (ex. 0,5). Vide : le client voit « prix à la pesée », sans montant.',
                       step: 0.05,
                     }),
+                    choix: fields.array(fields.text({ label: 'Option' }), {
+                      label: 'Choix à proposer au client',
+                      description: 'Ex. « Nature », « Aux épices ». Le client en choisit un avant d’ajouter le produit, même prix. Laissez vide s’il n’y a rien à choisir.',
+                      itemLabel: (p) => p.value || 'Option',
+                    }),
                     farce: fields.checkbox({ label: 'Proposer le choix de la farce', description: 'Volailles entières. Les farces se règlent plus bas : « Farces proposées ».', defaultValue: false }),
                     accompagnement: fields.checkbox({
                       label: 'Accompagnement offert avec le plat (ex. sauce)',

@@ -125,3 +125,11 @@ test('typographie : espaces insécables dans les textes, jamais dans les noms ni
   assert.equal(t('https://www.cm2c.net/a.php?b=1\n9h - 13h'), 'https://www.cm2c.net/a.php?b=1\n9h - 13h');
   assert.deepEqual(soignerTextes({ nom: 'Ballotin de 150 g', creneaux: ['9h – 11h'], prix: 3, rien: null }), { nom: 'Ballotin de 150 g', creneaux: ['9h – 11h'], prix: 3, rien: null });
 });
+
+test('produit avec un choix : nature ou aux épices, obligatoire', () => {
+  const t = { slug: 'noel', nom: 'Noël', carte: { rubriques: [{ titre: 'Foie gras', produits: [{ nom: 'Ballotin de 300 g', prix: 49.9, unite: 'piece', choix: ['Nature', 'Aux épices'] }] }] } } as unknown as TempsFort;
+  const produits = produitsCommandables(t);
+  assert.equal(ligneDepuisSlug(produits, [], 'ballotin-de-300-g|c1')?.nom, 'Ballotin de 300 g — aux épices');
+  assert.equal(ligneDepuisSlug(produits, [], 'ballotin-de-300-g|c1')?.prix, 49.9);
+  for (const s of ['', '|c2', '|c-1']) assert.equal(ligneDepuisSlug(produits, [], `ballotin-de-300-g${s}`), null);
+});

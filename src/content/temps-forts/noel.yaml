@@ -52,6 +52,9 @@ carte:
           prixVariantes: []
           commandable: true
           saisie: poids
+          choix:
+            - Nature
+            - Aux épices
           farce: false
           accompagnement: false
           avecSauce: false
@@ -63,6 +66,9 @@ carte:
           prixVariantes: []
           commandable: true
           saisie: poids
+          choix:
+            - Nature
+            - Aux épices
           farce: false
           accompagnement: false
           avecSauce: false

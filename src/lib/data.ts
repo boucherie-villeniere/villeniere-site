@@ -235,6 +235,8 @@ export interface ProduitCarte {
   personnesMax?: number | null;
   /** Poids servant à estimer le prix : par personne, ou d'une pièce. */
   poids?: number | null;
+  /** Options sans supplément, dont le client choisit une (ex. nature, aux épices). */
+  choix?: string[];
   /** Volaille entière : propose le choix de la farce. */
   farce?: boolean;
   /** Accompagnement sans prix propre (ex. sauce), compris avec le plat choisi. */
