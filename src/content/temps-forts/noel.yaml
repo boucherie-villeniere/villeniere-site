@@ -4,7 +4,7 @@ debut: 2026-11-20
 fin: 2026-12-31
 carte:
   commande:
-    actif: true
+    actif: false
     dateLimite: 2026-12-20
     retraitDu: 2026-12-18
     retraitAu: 2027-01-03
@@ -482,12 +482,10 @@ carte:
 affichage: les-deux
 decor: flocons
 surtitre: Noël 2026
-titre: Passez vos commandes pour les fêtes !
+titre: Notre carte de Noël
 accroche: >-
   Foie gras maison, volailles festives, rôtis de volaille farcis à nos farces
-  fines… 
-
-  Réservez dès maintenant.
+  fines…
 texte: >-
   Pour les fêtes, la boucherie se met sur son trente-et-un : foie gras mi-cuit
   maison, nature ou aux épices, volailles festives Label Rouge, rôtis de
@@ -496,9 +494,6 @@ texte: >-
 
   Les volailles entières peuvent être farcies avec l’une de nos farces maison :
   pensez à le préciser lors de votre commande.
-
-
-  Commandez en ligne, en boutique ou par téléphone.
 bouton:
   texte: Voir le menu de Noël
   lien: /noel

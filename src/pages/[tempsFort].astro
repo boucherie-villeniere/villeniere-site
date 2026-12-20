@@ -56,12 +56,13 @@ const tel = r.telephone && clos.includes(r.telephone) ? r.telephone : null;
                   {limite && <strong class="tf-limite">Commandes en ligne jusqu’au {formaterDate(limite)}.</strong>}
                   {arrhes && <span class="tf-limite">{arrhes}</span>}
                 </p>
-                {clos && (
-                  <p class="tf-commande-aide" data-commande-fermee hidden>
-                    {tel ? <>{clos.slice(0, clos.indexOf(tel))}<a href={`tel:${tel.replace(/\s/g, '')}`}>{tel}</a>{clos.slice(clos.indexOf(tel) + tel.length)}</> : clos}
-                  </p>
-                )}
               </>
+            )}
+            {/* Commande coupée dans l'admin : le message s'affiche d'office ; sinon, c'est la date limite qui le révèle. */}
+            {clos && (
+              <p class="tf-commande-aide" data-commande-fermee hidden={commande}>
+                {tel ? <>{clos.slice(0, clos.indexOf(tel))}<a href={`tel:${tel.replace(/\s/g, '')}`}>{tel}</a>{clos.slice(clos.indexOf(tel) + tel.length)}</> : clos}
+              </p>
             )}
             <CarteMenu carte={t.carte!} />
           </div>
