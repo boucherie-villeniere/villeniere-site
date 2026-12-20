@@ -4,7 +4,7 @@ debut: 2026-11-20
 fin: 2026-12-31
 carte:
   commande:
-    actif: false
+    actif: true
     dateLimite: 2026-12-20
     retraitDu: 2026-12-18
     retraitAu: 2027-01-03
@@ -30,7 +30,7 @@ carte:
           prix: 95
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: piece
           poids: 0.5
           choix: []
@@ -67,7 +67,7 @@ carte:
           prix: 49.9
           unite: piece
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: poids
           choix:
             - Nature
@@ -86,7 +86,7 @@ carte:
           prix: 21.5
           unite: kg
           prixVariantes: []
-          commandable: false
+          commandable: true
           saisie: personnes
           personnesMin: 4
           personnesMax: 6
@@ -114,7 +114,7 @@ carte:
           prix: 27.5
           unite: kg
           prixVariantes: []
-          commandable: false
+          commandable: true
           saisie: personnes
           personnesMin: 4
           personnesMax: 6
@@ -198,7 +198,7 @@ carte:
           prix: 38.9
           unite: kg
           prixVariantes: []
-          commandable: false
+          commandable: true
           saisie: personnes
           poids: 0.2
           choix: []
