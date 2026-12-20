@@ -9,11 +9,22 @@ import { enMinutes, type Jour, type MemeJour, type ProduitVente } from './comman
 
 const fichiers = import.meta.glob('/src/content/**/*.yaml', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
+/**
+ * Les contenus ne changent qu'à la mise en ligne : chacun est analysé une seule fois.
+ * Sans cela, le planning relisait tout le menu pour chaque commande, jusqu'à dépasser
+ * le temps de calcul accordé par Cloudflare. Ne jamais modifier les objets renvoyés.
+ */
+const memoire = new Map<string, unknown>();
+function uneFois<T>(cle: string, calculer: () => T): T {
+  if (!memoire.has(cle)) memoire.set(cle, calculer());
+  return memoire.get(cle) as T;
+}
+
 function lire<T>(chemin: string): T {
   const brut = fichiers[`/src/content/${chemin}.yaml`];
   if (brut === undefined) throw new Error(`Contenu introuvable : ${chemin}`);
   // Les e-mails ont leurs propres règles (mots entre crochets).
-  return (chemin === 'emails' ? parse(brut) : soignerTextes(parse(brut))) as T;
+  return uneFois(chemin, () => (chemin === 'emails' ? parse(brut) : soignerTextes(parse(brut))) as T);
 }
 
 export type Image = string | null | '';
@@ -193,13 +204,15 @@ export const getClickCollect = () => {
 
 /** Lit tous les fichiers d'une collection Keystatic, triés par ordre puis par nom. */
 function collection<T extends { slug: string; nom: string; ordre: number }>(dossier: string): T[] {
-  return Object.entries(fichiers)
-    .filter(([chemin]) => chemin.startsWith(`/src/content/${dossier}/`))
-    .map(([chemin, brut]) => {
-      const d = soignerTextes(parse(brut)) as Omit<T, 'slug'>;
-      return { ...d, slug: chemin.slice(`/src/content/${dossier}/`.length, -'.yaml'.length), ordre: d.ordre ?? 10 } as T;
-    })
-    .sort((a, b) => a.ordre - b.ordre || a.nom.localeCompare(b.nom, 'fr'));
+  return uneFois(`${dossier}/`, () =>
+    Object.entries(fichiers)
+      .filter(([chemin]) => chemin.startsWith(`/src/content/${dossier}/`))
+      .map(([chemin, brut]) => {
+        const d = soignerTextes(parse(brut)) as Omit<T, 'slug'>;
+        return { ...d, slug: chemin.slice(`/src/content/${dossier}/`.length, -'.yaml'.length), ordre: d.ordre ?? 10 } as T;
+      })
+      .sort((a, b) => a.ordre - b.ordre || a.nom.localeCompare(b.nom, 'fr')),
+  );
 }
 
 export interface TempsFort {
@@ -307,9 +320,11 @@ function nettoyerCarte(carte?: Carte): Carte | undefined {
 }
 
 export const getTempsForts = () =>
-  collection<TempsFort>('temps-forts')
-    .filter((t) => t.actif !== false)
-    .map((t) => ({ ...t, affichage: t.affichage ?? 'les-deux', decor: t.decor ?? 'etoiles', carte: nettoyerCarte(t.carte) }));
+  uneFois('temps-forts actifs', () =>
+    collection<TempsFort>('temps-forts')
+      .filter((t) => t.actif !== false)
+      .map((t) => ({ ...t, affichage: t.affichage ?? 'les-deux', decor: t.decor ?? 'etoiles', carte: nettoyerCarte(t.carte) })),
+  );
 
 /** Temps forts dont la carte se commande en ligne : liens du menu, de l'accueil et du pied de page. */
 export const getTempsFortsCommandables = () => getTempsForts().filter((t) => t.carte?.commande?.actif && (t.carte.rubriques ?? []).length > 0);

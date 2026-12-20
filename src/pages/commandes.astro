@@ -5,7 +5,7 @@
 import { env } from 'cloudflare:workers';
 import '../styles/global.css';
 import { COOKIE, DUREE_JOURS, creerJeton, jetonValide, motDePasseCorrect } from '../lib/acces';
-import { ajouterJours, formaterPrix, jourDeSemaine, libelleTotal, maintenantParis, ORDRE_JOURS, prixLigne, sansEstimation } from '../lib/commande';
+import { ajouterJours, formaterDate, formaterPrix, jourDeSemaine, libelleTotal, maintenantParis, ORDRE_JOURS, prixLigne, sansEstimation } from '../lib/commande';
 import SuiviAppel from '../components/SuiviAppel.astro';
 import SuiviArrhes from '../components/SuiviArrhes.astro';
 import { attendArrhes, demandeArrhes } from '../lib/arrhes';
@@ -145,8 +145,9 @@ for (const c of duJour) parCreneau.set(c.creneau, [...(parCreneau.get(c.creneau)
 const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', { ...o, timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`));
 const titreJour = fmt(jour, { weekday: 'long', day: 'numeric', month: 'long' });
 const titreSemaine = `${fmt(semaine[0], { day: 'numeric', month: 'short' })} – ${fmt(semaine[6], { day: 'numeric', month: 'short' })}`;
-const heureCommande = (iso: string) =>
-  new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(iso));
+// Un seul format pour toute la page : le créer pour chaque commande est coûteux.
+const formatRecue = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+const heureCommande = (iso: string) => formatRecue.format(new Date(iso));
 const totalJour = libelleTotal(actives(jour).flatMap((c) => c.lignes));
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 // SMS « commande prête », préparé sur l'appareil (tant que l'envoi automatique n'est pas branché).
@@ -258,7 +259,7 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
                       </div>
                       {attendArrhes(c) ? <span class="statut statut--attente">Sans arrhes</span> : <span class:list={['statut', `statut--${c.statut}`]}>{STATUTS[c.statut]}</span>}
                     </div>
-                    <p class="retrait">Retrait : {fmt(c.date, { weekday: 'long', day: 'numeric', month: 'long' })}, {c.creneau}</p>
+                    <p class="retrait">Retrait : {formaterDate(c.date)}, {c.creneau}</p>
                     <ul class="lignes">
                       {c.lignes.map((l) => (
                         <li>
@@ -286,7 +287,7 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
                     <h3>{c.nom}</h3>
                     {c.numero && <p class="numero">Commande n°&nbsp;{c.numero}</p>}
                     <a class="tel" href={`tel:${c.telephone.replace(/\s/g, '')}`}>{c.telephone}</a>
-                    <p class="retrait">Retrait : <a href={`?jour=${c.date}#${c.id}`}>{fmt(c.date, { weekday: 'long', day: 'numeric', month: 'long' })}, {c.creneau}</a></p>
+                    <p class="retrait">Retrait : <a href={`?jour=${c.date}#${c.id}`}>{formaterDate(c.date)}, {c.creneau}</a></p>
                     <ul class="lignes">
                       {c.lignes.map((l) => (
                         <li>
@@ -314,7 +315,7 @@ const smsPrete = (c: { nom: string; telephone: string; creneau: string }) =>
                     <h3>{c.nom}</h3>
                     {c.numero && <p class="numero">Commande n°&nbsp;{c.numero}</p>}
                     <a class="tel" href={`tel:${c.telephone.replace(/\s/g, '')}`}>{c.telephone}</a>
-                    <p class="retrait">Retrait : <a href={`?jour=${c.date}#${c.id}`}>{fmt(c.date, { weekday: 'long', day: 'numeric', month: 'long' })}, {c.creneau}</a></p>
+                    <p class="retrait">Retrait : <a href={`?jour=${c.date}#${c.id}`}>{formaterDate(c.date)}, {c.creneau}</a></p>
                     <p class="total">
                       <span>Total estimé</span> <strong>{libelleTotal(c.lignes)}</strong>
                     </p>

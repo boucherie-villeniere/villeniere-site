@@ -118,21 +118,23 @@ export function enMinutes(t?: string | null): number | null {
 /** 690 → « 11 h 30 », 540 → « 9 h ». */
 export const formaterHeure = (min: number) => `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, '0')}` : ''}`;
 
+// Créer un format de date ou de prix coûte cher : une seule fois, pas à chaque ligne du planning.
+const HORLOGE_PARIS = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Paris',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+const DATE_LONGUE = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const EUROS = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+
 /** Date (AAAA-MM-JJ) et heure actuelles à Paris, quel que soit le fuseau du serveur. */
 export function maintenantParis(now = new Date()) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Europe/Paris',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    })
-      .formatToParts(now)
-      .map((p) => [p.type, p.value]),
-  );
+  const parts = Object.fromEntries(HORLOGE_PARIS.formatToParts(now).map((p) => [p.type, p.value]));
   const heure = Number(parts.hour);
   return { date: `${parts.year}-${parts.month}-${parts.day}`, heure, minutes: heure * 60 + Number(parts.minute) };
 }
@@ -148,13 +150,10 @@ export function jourDeSemaine(iso: string): Jour {
 }
 
 export function formaterDate(iso: string) {
-  return new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
-    new Date(`${iso}T12:00:00Z`),
-  );
+  return DATE_LONGUE.format(new Date(`${iso}T12:00:00Z`));
 }
 
-export const formaterPrix = (n: number) =>
-  new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n);
+export const formaterPrix = (n: number) => EUROS.format(n);
 
 /** Numéro français : mêmes règles dans le navigateur et sur le serveur. */
 export const telephoneValide = (t: string) => /^(\+33|0)[1-9]\d{8}$/.test(t.replace(/[\s.\-]/g, ''));
