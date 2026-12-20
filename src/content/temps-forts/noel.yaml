@@ -4,7 +4,7 @@ debut: 2026-11-20
 fin: 2026-12-31
 carte:
   commande:
-    actif: true
+    actif: false
     dateLimite: 2026-12-20
     retraitDu: 2026-12-18
     retraitAu: 2027-01-03
