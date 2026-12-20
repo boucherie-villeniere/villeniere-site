@@ -4,7 +4,7 @@ debut: 2026-11-20
 fin: 2026-12-31
 carte:
   commande:
-    actif: false
+    actif: true
     dateLimite: 2026-12-20
     retraitDu: 2026-12-18
     retraitAu: 2027-01-03
@@ -33,6 +33,7 @@ carte:
           commandable: true
           saisie: piece
           poids: 0.5
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: false
@@ -42,6 +43,7 @@ carte:
           prixVariantes: []
           commandable: true
           saisie: poids
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: false
@@ -88,6 +90,7 @@ carte:
           saisie: personnes
           personnesMin: 4
           personnesMax: 6
+          choix: []
           farce: true
           accompagnement: false
           avecSauce: true
@@ -101,6 +104,7 @@ carte:
           saisie: personnes
           personnesMin: 6
           personnesMax: 8
+          choix: []
           farce: true
           accompagnement: false
           avecSauce: true
@@ -114,6 +118,7 @@ carte:
           saisie: personnes
           personnesMin: 4
           personnesMax: 6
+          choix: []
           farce: true
           accompagnement: false
           avecSauce: true
@@ -127,6 +132,7 @@ carte:
           saisie: personnes
           personnesMin: 6
           personnesMax: 8
+          choix: []
           farce: true
           accompagnement: false
           avecSauce: true
@@ -140,6 +146,7 @@ carte:
           saisie: personnes
           personnesMin: 4
           personnesMax: 6
+          choix: []
           farce: true
           accompagnement: false
           avecSauce: true
@@ -153,6 +160,7 @@ carte:
           saisie: personnes
           personnesMin: 6
           personnesMax: 8
+          choix: []
           farce: true
           accompagnement: false
           avecSauce: true
@@ -166,6 +174,7 @@ carte:
           saisie: personnes
           personnesMin: 4
           personnesMax: 6
+          choix: []
           farce: true
           accompagnement: false
           avecSauce: true
@@ -179,6 +188,7 @@ carte:
           saisie: personnes
           personnesMin: 8
           personnesMax: 12
+          choix: []
           farce: true
           accompagnement: false
           avecSauce: true
@@ -191,6 +201,7 @@ carte:
           commandable: false
           saisie: personnes
           poids: 0.2
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: true
@@ -229,6 +240,7 @@ carte:
             - 29
           commandable: false
           saisie: poids
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: true
@@ -242,6 +254,7 @@ carte:
             - 53
           commandable: false
           saisie: poids
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: true
@@ -255,6 +268,7 @@ carte:
             - 45
           commandable: true
           saisie: poids
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: true
@@ -268,6 +282,7 @@ carte:
             - 82
           commandable: true
           saisie: poids
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: true
@@ -290,6 +305,7 @@ carte:
           personnesMin: 3
           personnesMax: 8
           poids: 0.3
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: true
@@ -301,6 +317,7 @@ carte:
           commandable: false
           saisie: personnes
           poids: 0.2
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: true
@@ -313,6 +330,7 @@ carte:
           commandable: false
           saisie: personnes
           poids: 0.2
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: true
@@ -329,6 +347,7 @@ carte:
           prixVariantes: []
           commandable: false
           saisie: poids
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: true
@@ -340,6 +359,7 @@ carte:
           prixVariantes: []
           commandable: false
           saisie: poids
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: true
@@ -354,6 +374,7 @@ carte:
           personnesMin: 2
           personnesMax: 3
           poids: 0.2
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: true
@@ -368,6 +389,7 @@ carte:
           personnesMin: 5
           personnesMax: 10
           poids: 0.3
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: true
@@ -384,6 +406,7 @@ carte:
           commandable: false
           saisie: piece
           poids: 0.15
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: false
@@ -395,6 +418,7 @@ carte:
           commandable: false
           saisie: piece
           poids: 0.15
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: false
@@ -404,6 +428,7 @@ carte:
           prixVariantes: []
           commandable: false
           saisie: poids
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: false
@@ -416,6 +441,7 @@ carte:
           commandable: false
           saisie: piece
           poids: 0.15
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: false
@@ -430,6 +456,7 @@ carte:
           commandable: false
           saisie: piece
           poids: 0.15
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: false
@@ -440,6 +467,7 @@ carte:
           commandable: false
           saisie: personnes
           poids: .nan
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: false
@@ -451,6 +479,7 @@ carte:
           commandable: false
           saisie: personnes
           poids: 0.2
+          choix: []
           farce: false
           accompagnement: false
           avecSauce: false
@@ -462,6 +491,7 @@ carte:
           prixVariantes: []
           commandable: false
           saisie: piece
+          choix: []
           farce: false
           accompagnement: true
           avecSauce: false
