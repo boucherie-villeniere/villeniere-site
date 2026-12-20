@@ -13,8 +13,9 @@ carte:
       Des arrhes de 30 € valident votre commande, au plus tard le 20 décembre et
       toujours avant le retrait. Le solde se règle au retrait.
     message: >-
-      Commandez en ligne directement sur la carte avec le bouton +, puis retirez
-      votre commande en boutique.
+      Il ne reste que les foies gras et les rôtis de chapon, en melon ou
+      allongés : commandez-les avec le bouton +, puis retirez votre commande en
+      boutique.
     messageClos: >-
       Les commandes en ligne sont closes. Pour une demande de dernière minute,
       appelez-nous au 01 41 71 88 02.
@@ -83,7 +84,7 @@ carte:
           prix: 21.5
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: personnes
           personnesMin: 4
           personnesMax: 6
@@ -96,7 +97,7 @@ carte:
           prix: 25.5
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: personnes
           personnesMin: 6
           personnesMax: 8
@@ -109,7 +110,7 @@ carte:
           prix: 27.5
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: personnes
           personnesMin: 4
           personnesMax: 6
@@ -122,7 +123,7 @@ carte:
           prix: 32.5
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: personnes
           personnesMin: 6
           personnesMax: 8
@@ -135,7 +136,7 @@ carte:
           prix: 49.9
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: personnes
           personnesMin: 4
           personnesMax: 6
@@ -148,7 +149,7 @@ carte:
           prix: 59.9
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: personnes
           personnesMin: 6
           personnesMax: 8
@@ -161,7 +162,7 @@ carte:
           prix: 34.5
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: personnes
           personnesMin: 4
           personnesMax: 6
@@ -174,7 +175,7 @@ carte:
           prix: 38
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: personnes
           personnesMin: 8
           personnesMax: 12
@@ -187,7 +188,7 @@ carte:
           prix: 38.9
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: personnes
           poids: 0.2
           farce: false
@@ -226,7 +227,7 @@ carte:
             - 24
             - 26
             - 29
-          commandable: true
+          commandable: false
           saisie: poids
           farce: false
           accompagnement: false
@@ -239,7 +240,7 @@ carte:
             - 45
             - 49
             - 53
-          commandable: true
+          commandable: false
           saisie: poids
           farce: false
           accompagnement: false
@@ -284,7 +285,7 @@ carte:
           prix: 40.9
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: personnes
           personnesMin: 3
           personnesMax: 8
@@ -297,7 +298,7 @@ carte:
           prix: 62.9
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: personnes
           poids: 0.2
           farce: false
@@ -309,7 +310,7 @@ carte:
           prix: 70.9
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: personnes
           poids: 0.2
           farce: false
@@ -326,7 +327,7 @@ carte:
           prix: 35
           unite: la-piece
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: poids
           farce: false
           accompagnement: false
@@ -337,7 +338,7 @@ carte:
           prix: 27.5
           unite: la-piece
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: poids
           farce: false
           accompagnement: false
@@ -348,7 +349,7 @@ carte:
           prix: 42.9
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: personnes
           personnesMin: 2
           personnesMax: 3
@@ -362,7 +363,7 @@ carte:
           prix: 37.5
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: personnes
           personnesMin: 5
           personnesMax: 10
@@ -380,7 +381,7 @@ carte:
           prix: 24.9
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: piece
           poids: 0.15
           farce: false
@@ -391,7 +392,7 @@ carte:
           prix: 33
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: piece
           poids: 0.15
           farce: false
@@ -401,7 +402,7 @@ carte:
         - nom: Pâtés en croûte maison Nonam
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: poids
           farce: false
           accompagnement: false
@@ -412,7 +413,7 @@ carte:
           prix: 95
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: piece
           poids: 0.15
           farce: false
@@ -426,7 +427,7 @@ carte:
           prix: 88
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: piece
           poids: 0.15
           farce: false
@@ -436,7 +437,7 @@ carte:
         - nom: Accompagnements
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: personnes
           poids: .nan
           farce: false
@@ -447,7 +448,7 @@ carte:
           prix: 16.9
           unite: kg
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: personnes
           poids: 0.2
           farce: false
@@ -459,7 +460,7 @@ carte:
           prix: 12.5
           unite: la-piece
           prixVariantes: []
-          commandable: true
+          commandable: false
           saisie: piece
           farce: false
           accompagnement: true
